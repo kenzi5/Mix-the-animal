@@ -1,0 +1,2103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animal Mixer 🐾</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #a8e6cf 0%, #dcedc1 30%, #ffd3b6 70%, #ffaaa5 100%);
+      min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+      padding: 20px; color: #333; transition: background 0.4s ease;
+    }
+    header { text-align: center; margin-bottom: 25px; animation: bounceIn 0.8s ease; width: 100%; max-width: 780px; }
+    .top-bar { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+    h1 { font-size: 2.4rem; color: #2d3436; text-shadow: 2px 2px 0 #fff; margin-bottom: 8px; }
+    .subtitle { font-size: 1.05rem; color: #555; background: rgba(255,255,255,0.6); padding: 6px 16px; border-radius: 20px; display: inline-block; }
+    .container {
+      background: rgba(255,255,255,0.88); backdrop-filter: blur(10px); border-radius: 24px; padding: 28px 22px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.12); max-width: 780px; width: 100%; text-align: center;
+    }
+    .mixer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-bottom: 22px; }
+    .animal-card { background: white; border-radius: 16px; padding: 16px 12px; min-width: 120px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); transition: 0.3s; border: 3px solid transparent; }
+    .animal-card:hover { transform: translateY(-5px); box-shadow: 0 12px 25px rgba(0,0,0,0.12); }
+    .animal-card.hybrid { border-color: #ff6b6b; background: linear-gradient(145deg, #fff5f5, #fff); min-width: 170px; transform: scale(1.05); }
+    .emoji { font-size: 3.4rem; line-height: 1; margin-bottom: 6px; display: block; animation: pop 0.5s ease; }
+    .name { font-weight: 700; font-size: 1.1rem; color: #2d3436; }
+    .symbol { font-size: 1.8rem; font-weight: bold; color: #ff6b6b; margin: 0 4px; }
+    .hasil { margin-top: 18px; padding: 18px; background: linear-gradient(135deg, #ffeaa7, #fdcb6e); border-radius: 16px; animation: fadeIn 0.6s ease; }
+    .hasil h2 { font-size: 1.55rem; color: #d63031; margin-bottom: 8px; }
+    .hasil p { font-size: 1.02rem; color: #2d3436; line-height: 1.5; margin-bottom: 12px; }
+    .rarity-box { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.75); padding: 8px 16px; border-radius: 30px; font-weight: 700; font-size: 1.02rem; flex-wrap: wrap; justify-content: center; }
+    .rarity-bar { width: 100px; height: 10px; background: #ddd; border-radius: 10px; overflow: hidden; }
+    .rarity-fill { height: 100%; border-radius: 10px; transition: width 0.5s ease; }
+    .btn-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 22px; }
+    .btn { border: none; padding: 13px 24px; font-size: 1.02rem; font-weight: 700; border-radius: 50px; cursor: pointer; transition: 0.25s; display: inline-flex; align-items: center; gap: 7px; }
+    .btn-campur { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; box-shadow: 0 6px 18px rgba(238,90,36,0.4); }
+    .btn-campur:hover { transform: scale(1.06); }
+    .btn-simpan { background: linear-gradient(135deg, #00b894, #00a381); color: white; box-shadow: 0 6px 18px rgba(0,184,148,0.35); }
+    .btn-simpan:hover { transform: scale(1.06); }
+    .btn-simpan:disabled { background: #b2bec3; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-detail { background: linear-gradient(135deg, #0984e3, #0652dd); color: white; box-shadow: 0 6px 18px rgba(9,132,227,0.35); }
+    .btn-detail:hover { transform: scale(1.06); }
+    .btn-icon { background: rgba(255,255,255,0.75); border: none; width: 42px; height: 42px; border-radius: 50%; font-size: 1.25rem; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.1); transition: 0.2s; }
+    .btn-icon:hover { transform: scale(1.1); }
+    .saved-section { margin-top: 35px; background: rgba(255,255,255,0.75); border-radius: 20px; padding: 22px 18px; max-width: 780px; width: 100%; }
+    .saved-section h3 { font-size: 1.3rem; margin-bottom: 16px; color: #2d3436; text-align: center; }
+    .saved-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 18px; }
+    .btn-export, .btn-import, .btn-hapus-semua { padding: 9px 18px; font-size: 0.95rem; border-radius: 40px; border: none; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn-export { background: #0984e3; color: white; }
+    .btn-import { background: #6c5ce7; color: white; }
+    .btn-hapus-semua { background: #d63031; color: white; }
+    .btn-export:hover, .btn-import:hover, .btn-hapus-semua:hover { transform: scale(1.05); opacity: 0.9; }
+    #fileImport, #fileImportCoins, #fileImportDiamonds { display: none; }
+    .saved-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+    .saved-card { background: white; border-radius: 14px; padding: 14px 12px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); text-align: center; position: relative; border: 2px solid #eee; transition: 0.25s; cursor: pointer; }
+    .saved-card:hover { border-color: #ff6b6b; transform: translateY(-3px); }
+    .saved-card.admin { border-color: #a29bfe; background: linear-gradient(145deg, #f3f0ff, #fff); }
+    .saved-card.owner { border-color: #f1c40f; background: linear-gradient(145deg, #fff8d9, #fff); }
+    .saved-card.vip { border-color: #00cec9; background: linear-gradient(145deg, #e0ffff, #fff); }
+    .saved-card .emoji { font-size: 2.5rem; margin-bottom: 4px; }
+    .saved-card .animal-img { width: 72px; height: 72px; object-fit: cover; border-radius: 12px; margin: 0 auto 6px; display: block; }
+    .saved-card .name { font-size: 1.02rem; margin-bottom: 6px; }
+    .saved-card .rarity-text { font-size: 0.88rem; font-weight: 600; margin-bottom: 8px; }
+    .btn-hapus { background: #ff7675; color: white; border: none; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; cursor: pointer; font-weight: 600; }
+    .btn-hapus:hover { background: #d63031; }
+    .empty-msg { color: #636e72; font-size: 1rem; padding: 20px; grid-column: 1 / -1; text-align: center; }
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: 0.3s; padding: 20px; }
+    .modal-overlay.show { opacity: 1; visibility: visible; }
+    .modal { background: white; border-radius: 24px; max-width: 420px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 28px 24px; position: relative; transform: scale(0.88); transition: 0.3s; box-shadow: 0 20px 50px rgba(0,0,0,0.25); }
+    .modal-overlay.show .modal { transform: scale(1); }
+    .modal-close { position: absolute; top: 14px; right: 16px; background: #ff7675; color: white; border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 1.15rem; cursor: pointer; font-weight: bold; }
+    .modal-emoji { font-size: 5rem; text-align: center; margin-bottom: 10px; }
+    .modal-animal-img { width: 170px; height: 170px; object-fit: cover; border-radius: 18px; margin: 0 auto 12px; display: block; box-shadow: 0 8px 24px rgba(0,0,0,0.15); }
+    .modal-nama { font-size: 1.7rem; font-weight: 800; text-align: center; margin-bottom: 6px; }
+    .modal-rarity { text-align: center; font-weight: 700; font-size: 1.1rem; margin-bottom: 16px; }
+    .modal-desc { background: #f8f9fa; padding: 14px; border-radius: 14px; font-size: 0.95rem; line-height: 1.5; color: #444; margin-bottom: 18px; text-align: center; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+    .stat-item { background: #f1f3f5; border-radius: 12px; padding: 12px 10px; text-align: center; }
+    .stat-label { font-size: 0.78rem; color: #636e72; margin-bottom: 4px; font-weight: 600; }
+    .stat-value { font-size: 1.2rem; font-weight: 800; }
+    .stat-bar { height: 7px; background: #dee2e6; border-radius: 10px; margin-top: 6px; overflow: hidden; }
+    .stat-fill { height: 100%; border-radius: 10px; }
+    .modal-info { font-size: 0.86rem; color: #636e72; text-align: center; line-height: 1.5; }
+    .settings-group { margin-bottom: 16px; text-align: left; }
+    .settings-group label { display: block; font-weight: 700; margin-bottom: 8px; font-size: 0.95rem; }
+    .settings-group select { width: 100%; padding: 12px 14px; border-radius: 12px; border: 2px solid #dfe6e9; font-size: 1rem; font-family: inherit; background: #fff; }
+    .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(100px); background: #2d3436; color: white; padding: 12px 24px; border-radius: 40px; font-weight: 600; opacity: 0; transition: 0.35s; z-index: 3000; pointer-events: none; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    footer { margin-top: 30px; font-size: 0.9rem; color: #555; text-align: center; }
+
+    body.theme-dark { background: linear-gradient(135deg, #2d3436, #1e272e 50%, #0c0c0c); color: #dfe6e9; }
+    body.theme-dark .container, body.theme-dark .saved-section { background: rgba(45,52,54,0.92); color: #dfe6e9; }
+    body.theme-dark .animal-card, body.theme-dark .saved-card { background: #2f3640; color: #f5f6fa; }
+    body.theme-dark h1 { color: #f5f6fa; text-shadow: none; }
+    body.theme-dark .subtitle { background: rgba(255,255,255,0.12); color: #dfe6e9; }
+    body.theme-dark .hasil { background: linear-gradient(135deg, #636e72, #2d3436); }
+    body.theme-dark footer { color: #b2bec3; }
+    body.theme-ocean { background: linear-gradient(135deg, #74b9ff, #0984e3 40%, #00cec9); }
+    body.theme-sunset { background: linear-gradient(135deg, #fd79a8, #e17055 40%, #fdcb6e); }
+    body.theme-forest { background: linear-gradient(135deg, #55efc4, #00b894 45%, #00695c); }
+    body.theme-neon { background: linear-gradient(135deg, #0f0c29, #302b63 50%, #24243e); color: #a29bfe; }
+    body.theme-neon .container, body.theme-neon .saved-section { background: rgba(20,20,40,0.9); border: 1px solid #6c5ce7; color: #dfe6e9; }
+    body.theme-neon h1 { color: #a29bfe; text-shadow: 0 0 12px #6c5ce7; }
+    body.theme-neon .animal-card, body.theme-neon .saved-card { background: #1a1a2e; color: #fff; }
+    @keyframes bounceIn { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.1); } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 70% { transform: scale(1.2); } 100% { transform: scale(1); opacity: 1; } }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @media (max-width: 600px) {
+      h1 { font-size: 1.85rem; } .emoji { font-size: 2.8rem; }
+      .animal-card { min-width: 105px; padding: 12px 8px; } .animal-card.hybrid { min-width: 145px; }
+      .btn { padding: 12px 18px; font-size: 0.95rem; } .saved-list { grid-template-columns: 1fr 1fr; }
+    }
+  
+    /* Music player */
+    .music-bar {
+      position: fixed; left: 14px; bottom: 14px; z-index: 1500;
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(45,52,54,0.92); color: #fff;
+      padding: 8px 12px; border-radius: 40px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+      font-size: 0.85rem; max-width: min(420px, calc(100vw - 28px));
+    }
+    .music-bar button {
+      border: none; background: #6c5ce7; color: white;
+      width: 36px; height: 36px; border-radius: 50%;
+      cursor: pointer; font-size: 1rem; flex-shrink: 0;
+    }
+    .music-bar button:hover { background: #a29bfe; }
+    .music-info { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .music-info small { display: block; opacity: 0.7; font-size: 0.72rem; }
+    .music-bar input[type=range] { width: 70px; accent-color: #a29bfe; }
+
+  
+    .credits-box {
+      margin-top: 18px; padding: 14px 16px; border-radius: 14px;
+      background: #f8f9fa; text-align: left; font-size: 0.9rem; line-height: 1.55;
+      border: 1px solid #e9ecef; color: #2d3436;
+    }
+    .credits-box h3 { font-size: 1rem; margin-bottom: 8px; color: #6c5ce7; }
+    .credits-box p { margin: 4px 0; }
+    .credits-box .muted { color: #636e72; font-size: 0.82rem; }
+    body.theme-dark .credits-box { background: #2f3640; border-color: #636e72; color: #dfe6e9; }
+    body.theme-neon .credits-box { background: #1a1a2e; border-color: #6c5ce7; color: #dfe6e9; }
+
+
+  
+    .diamond-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: linear-gradient(135deg, #74b9ff, #0984e3);
+      color: #fff; font-weight: 800; padding: 8px 14px;
+      border-radius: 30px; font-size: 0.95rem;
+      box-shadow: 0 4px 12px rgba(9,132,227,0.35);
+    }
+    .coin-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: linear-gradient(135deg, #f1c40f, #f39c12);
+      color: #2d3436; font-weight: 800; padding: 8px 14px;
+      border-radius: 30px; font-size: 0.95rem;
+      box-shadow: 0 4px 12px rgba(241,196,15,0.35);
+    }
+    .arena-section, .shop-section {
+      margin-top: 28px; background: rgba(255,255,255,0.78);
+      border-radius: 20px; padding: 22px 18px; max-width: 780px; width: 100%;
+    }
+    .arena-section h3, .shop-section h3 { text-align: center; margin-bottom: 14px; color: #2d3436; }
+    .battle-controls, .shop-controls {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 14px;
+    }
+    .battle-controls select, .shop-controls select, .shop-controls input {
+      padding: 10px 12px; border-radius: 12px; border: 2px solid #dfe6e9;
+      font-size: 0.95rem; font-family: inherit; min-width: 140px;
+    }
+    .btn-battle {
+      background: linear-gradient(135deg, #e17055, #d63031); color: white;
+      border: none; padding: 12px 22px; border-radius: 50px; font-weight: 700;
+      cursor: pointer; font-size: 1rem;
+    }
+    .btn-battle:hover { transform: scale(1.04); }
+    .battle-log {
+      background: #2d3436; color: #dfe6e9; border-radius: 14px; padding: 14px;
+      font-size: 0.88rem; line-height: 1.5; max-height: 220px; overflow: auto;
+      font-family: Consolas, monospace; margin-top: 12px; white-space: pre-wrap;
+    }
+    .battle-result {
+      text-align: center; font-weight: 800; font-size: 1.15rem; margin-top: 10px;
+    }
+    .shop-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px;
+      max-height: 420px; overflow: auto; padding: 4px;
+    }
+    .shop-card {
+      background: white; border: 2px solid #eee; border-radius: 14px; padding: 12px 10px;
+      text-align: center; box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+    }
+    .shop-card .emoji { font-size: 2rem; margin-bottom: 4px; }
+    .shop-card .name { font-weight: 700; font-size: 0.9rem; margin-bottom: 4px; }
+    .shop-card .price { color: #e17055; font-weight: 800; margin-bottom: 8px; }
+    .btn-buy {
+      background: #00b894; color: white; border: none; padding: 6px 12px;
+      border-radius: 20px; font-weight: 700; cursor: pointer; font-size: 0.82rem;
+    }
+    .btn-buy:disabled { background: #b2bec3; cursor: not-allowed; }
+    .diff-hint { text-align: center; font-size: 0.85rem; color: #636e72; margin-bottom: 8px; }
+
+    /* ===== TAMPILAN BARU ===== */
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+    body { font-family:'Fredoka','Segoe UI',system-ui,sans-serif; background-attachment:fixed; padding-bottom:110px; overflow-x:hidden; }
+    button, input, select { font-family:inherit; }
+    #bgFloat { position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:-1; }
+    #bgFloat span { position:absolute; bottom:-60px; opacity:.28; animation:floatUp linear infinite; }
+    @keyframes floatUp { to { transform:translateY(-115vh) rotate(360deg); } }
+    h1 { font-size:2.6rem; letter-spacing:.5px; animation:wobble 4s ease-in-out infinite; }
+    @keyframes wobble { 50% { transform:rotate(-1.5deg) scale(1.03); } }
+    .top-bar { align-items:center; }
+    .container,.saved-section,.arena-section,.shop-section { border:2px solid rgba(255,255,255,.7); box-shadow:0 18px 50px rgba(0,0,0,.16); margin-top:0; }
+    .btn,.btn-battle,.btn-buy { box-shadow:0 5px 0 rgba(0,0,0,.2); }
+    .btn:active,.btn-battle:active,.btn-buy:active { transform:translateY(4px)!important; box-shadow:0 1px 0 rgba(0,0,0,.2); }
+    .btn:disabled,.btn-battle:disabled { opacity:.55; cursor:wait; }
+    .animal-card.hybrid { border-color:var(--glow,#ff6b6b); animation:glow 1.8s ease-in-out infinite; }
+    @keyframes glow { 0%,100% { box-shadow:0 0 8px var(--glow,#ff6b6b); } 50% { box-shadow:0 0 30px var(--glow,#ff6b6b); } }
+    .shaking { animation:shake .18s linear infinite; }
+    @keyframes shake { 25% { transform:translateX(-4px) rotate(-4deg); } 75% { transform:translateX(4px) rotate(4deg); } }
+    .saved-card,.shop-card { border-color:var(--glow,#eee); }
+    body.theme-dark .shop-card, body.theme-neon .shop-card { background:#2f3640!important; color:#f5f6fa; }
+    body.theme-dark .arena-section, body.theme-dark .shop-section, body.theme-neon .arena-section, body.theme-neon .shop-section { background:rgba(35,35,55,.93); color:#f5f6fa; }
+    body.theme-dark .arena-section h3, body.theme-dark .shop-section h3, body.theme-dark .saved-section h3,
+    body.theme-neon .arena-section h3, body.theme-neon .shop-section h3, body.theme-neon .saved-section h3 { color:#f5f6fa; }
+    .modal { color:#2d3436; }
+    .shop-grid { max-height:none; }
+    /* tab */
+    .tabbar { position:fixed; left:50%; transform:translateX(-50%); bottom:12px; z-index:900; display:flex; gap:4px; width:calc(100% - 24px); max-width:520px; padding:6px; border-radius:26px; background:rgba(35,35,55,.94); box-shadow:0 10px 30px rgba(0,0,0,.35); }
+    .tabbar button { flex:1; border:none; background:none; color:#dfe6e9; border-radius:20px; padding:8px 2px; font-size:.78rem; font-weight:600; cursor:pointer; }
+    .tabbar button b { display:block; font-size:1.35rem; }
+    .tabbar button.active { background:linear-gradient(135deg,#ff6b6b,#a55eea); color:#fff; }
+    [data-page] { display:none!important; }
+    [data-page].active { display:block!important; animation:fadeIn .35s ease; }
+    .toast { bottom:100px; white-space:nowrap; max-width:94vw; overflow:hidden; text-overflow:ellipsis; }
+    /* musik di dalam pengaturan */
+    .music-bar { position:static; max-width:none; margin-top:12px; }
+    .music-info { flex:1; min-width:0; }
+    /* arena */
+    .stage { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; padding:18px 12px; border-radius:18px; background:linear-gradient(#1e1b4b 0%,#6d28d9 65%,#f59e0b 100%); color:#fff; min-height:170px; }
+    .fighter { width:44%; text-align:center; position:relative; transition:transform .12s; }
+    .fighter .f-emoji { font-size:2.3rem; white-space:nowrap; }
+    .fighter .f-name { font-size:.85rem; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .hp { height:12px; background:rgba(0,0,0,.45); border-radius:10px; overflow:hidden; margin-top:6px; }
+    .hp i { display:block; height:100%; width:100%; background:#2ecc71; transition:width .25s; }
+    .fighter.atk-l { transform:translateX(28px) scale(1.12); }
+    .fighter.atk-r { transform:translateX(-28px) scale(1.12); }
+    .fighter.hit .f-emoji { animation:shake .15s linear 2; }
+    .dmg { position:absolute; top:-6px; left:0; right:0; font-size:1.5rem; font-weight:700; color:#ffeaa7; text-shadow:0 2px 4px #000; animation:dmg .6s forwards; }
+    @keyframes dmg { to { transform:translateY(-34px); opacity:0; } }
+    .fighter.ko { opacity:.35; transform:rotate(12deg); }
+    .confetti { position:fixed; top:-20px; z-index:2500; pointer-events:none; animation:fall 2.2s ease-in forwards; }
+    @keyframes fall { to { transform:translateY(105vh) rotate(720deg); } }
+    @media (prefers-reduced-motion:reduce) { #bgFloat,.confetti { display:none; } h1,.animal-card.hybrid { animation:none; } }
+
+  </style>
+  <style>
+    /* ===== 30 FITUR ===== */
+    .panel { box-sizing:border-box; width:100%; max-width:720px; margin:0 auto 20px; background:rgba(255,255,255,.95); color:#2d3436; border-radius:24px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.16); }
+    body.theme-dark .panel, body.theme-neon .panel { background:rgba(35,35,55,.95); color:#f5f6fa; }
+    .saved-card { min-width:0; overflow-wrap:anywhere; }
+    .panel h3 { text-align:center; margin-bottom:12px; }
+    .panel h4 { margin:14px 0 8px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; }
+    .tile { border:2px solid rgba(128,128,128,.25); border-radius:16px; padding:10px 6px; text-align:center; background:rgba(128,128,128,.07); color:inherit; cursor:pointer; font-size:.8rem; overflow-wrap:anywhere; }
+    .tile b { display:block; font-size:1.8rem; }
+    .tile.locked { opacity:.45; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:10px; border:2px solid rgba(128,128,128,.2); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
+    .row small { display:block; opacity:.75; }
+    .act { border:none; border-radius:12px; padding:9px 14px; background:linear-gradient(135deg,#6c5ce7,#a55eea); color:#fff; font-weight:600; cursor:pointer; }
+    .act:disabled { opacity:.4; cursor:default; }
+    .act.red { background:#d63031; }
+    .field { width:100%; padding:10px; border-radius:12px; border:2px solid #dfe6e9; font-size:16px; margin-bottom:8px; background:#fff; color:#2d3436; }
+    .bar { height:8px; border-radius:8px; background:rgba(128,128,128,.25); overflow:hidden; margin-top:4px; }
+    .bar i { display:block; height:100%; background:#00b894; }
+    .btns { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-top:10px; }
+    .skin-gold { background:linear-gradient(145deg,#fff3b0,#f6b93b)!important; color:#2d3436; }
+    .skin-fire { box-shadow:0 0 18px 4px #ff6b35!important; }
+    .skin-ice { background:linear-gradient(145deg,#e0f7ff,#74b9ff)!important; color:#2d3436; }
+    .skin-galaxy { background:linear-gradient(145deg,#1e1b4b,#7c3aed)!important; color:#fff!important; }
+    .skin-rainbow { background:linear-gradient(120deg,#ff9a9e,#fad0c4,#a1ffce,#a1c4fd,#d4a5ff)!important; background-size:300% 300%!important; animation:rainbow 4s ease infinite; color:#2d3436; }
+    @keyframes rainbow { 50% { background-position:100% 100%; } }
+    .egg { font-size:6rem; display:block; margin:10px auto; background:none; border:none; cursor:pointer; }
+    .tabbar { bottom:calc(10px + env(safe-area-inset-bottom)); }
+    button { touch-action:manipulation; }
+    .modal { max-height:88vh; overflow-y:auto; }
+    input, select, textarea { font-size:16px; }
+    body.no-fx #bgFloat, body.no-fx .confetti { display:none; }
+    body.no-fx * { animation:none!important; }
+  </style>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#6d28d9">
+  <link rel="icon" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-180.png">
+</head>
+<body>
+  <header>
+    <div class="top-bar">
+      <span class="coin-badge" id="coinDisplay">🪙 0</span>
+      <span class="diamond-badge" id="diamondDisplay">💎 0</span>
+      <button class="btn-icon" id="btnSfx" onclick="toggleSfx()" title="Efek suara">🔊</button>
+      <button class="btn-icon" onclick="bukaSettings()" title="Settings">⚙️</button>
+    </div>
+    <h1 id="appTitle">🐾 Animal Mixer</h1>
+    <p class="subtitle" id="appSubtitle">Create, save & collect weird creatures!</p>
+  </header>
+
+  <div class="container" data-page="mix">
+    <div class="mixer" id="mixer"></div>
+    <div class="hasil" id="hasil"></div>
+    <div class="btn-group">
+      <button class="btn btn-campur" id="btnCampur" onclick="campurAnimasi()">🎲 Mix Again!</button>
+      <button class="btn btn-simpan" id="btnSimpan" onclick="simpanHewan()">💾 Save Animal</button>
+      <button class="btn btn-detail" id="btnDetail" onclick="lihatDetail(currentHybrid)">🔍 View Details</button>
+    </div>
+  </div>
+
+  <div class="saved-section" data-page="saved">
+    <h3 id="savedTitle">📦 Saved Animals (<span id="jumlahTersimpan">0</span>)</h3>
+    <div class="saved-actions">
+      <button class="btn-import" id="btnImport" onclick="document.getElementById('fileImport').click()">⬆️ Import Animals</button>
+      <button class="btn-hapus-semua" id="btnHapusSemua" onclick="hapusSemua()">🗑️ Delete All</button>
+      <input type="file" id="fileImport" accept=".anml,.json" onchange="importData(event)">
+      <input type="file" id="fileImportCoins" accept=".json,.txt" style="display:none" onchange="importCoins(event)">
+      <input type="file" id="fileImportDiamonds" accept=".json,.txt" style="display:none" onchange="importDiamonds(event)">
+    </div>
+    <div class="saved-list" id="savedList"></div>
+  </div>
+
+  <div class="modal-overlay" id="modalOverlay" onclick="tutupModal(event)">
+    <div class="modal" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="tutupModal()">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="settingsOverlay" onclick="tutupSettings(event)">
+    <div class="modal" style="max-width:380px" onclick="event.stopPropagation()">
+      <button class="modal-close" onclick="tutupSettings()">✕</button>
+      <h2 id="settingsTitle" style="text-align:center;margin-bottom:18px;">⚙️ Settings</h2>
+      <div class="settings-group">
+        <label id="labelLanguage">🌐 Language</label>
+        <select id="selectLang" onchange="gantiBahasa(this.value)">
+          <option value="en">English (Default)</option>
+          <option value="id">Bahasa Indonesia</option>
+          <option value="ms">Bahasa Melayu</option>
+          <option value="es">Español</option>
+          <option value="pt">Português (Brasil)</option>
+        </select>
+      </div>
+      <div class="settings-group">
+        <label id="labelTheme">🎨 Theme</label>
+        <select id="selectTheme" onchange="gantiTema(this.value)">
+          <option value="default">Default (Pastel)</option>
+          <option value="dark">Dark</option>
+          <option value="ocean">Ocean</option>
+          <option value="sunset">Sunset</option>
+          <option value="forest">Forest</option>
+          <option value="neon">Neon</option>
+        </select>
+      </div>
+      
+      <div class="credits-box" id="creditsBox">
+        <h3 id="creditsTitle">📜 Credits</h3>
+        <p><strong id="creditsGameLabel">Game</strong>: Campur-Campur Hewan / Animal Mixer</p>
+        <p><strong id="creditsCreatorLabel">Creator</strong>: <span id="creditsCreatorName">kenzi, grok &amp; Claude</span></p>
+        <p><strong id="creditsTechLabel">Built with</strong>: HTML · CSS · JavaScript</p>
+        <p class="muted" id="creditsThanks">Thanks for playing!</p>
+      </div>
+
+      
+      <div class="settings-group" style="margin-top:12px;">
+        <label>🪙 Import Coins</label>
+        <button type="button" class="btn-import" id="settingsImportCoins" onclick="event.preventDefault();event.stopPropagation();triggerImportCoins()" style="width:100%;padding:12px;border-radius:12px;">⬆️ Import Coins File</button>
+      </div>
+      <div class="settings-group">
+        <label>💎 Import Diamonds</label>
+        <button type="button" class="btn-import" id="settingsImportDiamonds" onclick="event.preventDefault();event.stopPropagation();triggerImportDiamonds()" style="width:100%;padding:12px;border-radius:12px;background:#0984e3;">⬆️ Import Diamonds File</button>
+      </div>
+
+
+  <div class="music-bar" id="musicBar">
+    <button id="btnMusic" type="button" onclick="toggleMusic()" title="Play/Pause">▶️</button>
+    <div class="music-info">
+      <div id="musicTitle">Music</div>
+      <small id="musicStatus">tap 📁 to load</small>
+    </div>
+    <input type="range" id="musicVolume" min="0" max="1" step="0.05" value="0.5" oninput="setMusicVolume(this.value)" title="Volume">
+    <button type="button" onclick="document.getElementById('musicFileInput').click()" title="Load music" style="width:auto;padding:0 10px;border-radius:20px;font-size:0.75rem;">📁</button>
+    <input type="file" id="musicFileInput" accept="audio/*,.mp3,.ogg,.wav,.m4a" style="display:none" onchange="loadMusicFile(event)">
+  </div>
+  <audio id="bgMusic" loop preload="auto"></audio>
+      <p id="settingsHint" style="text-align:center;color:#636e72;font-size:0.9rem;margin-top:12px;">Settings are saved automatically.</p>
+    </div>
+  </div>
+
+  
+
+  <div class="toast" id="toast"></div>
+  
+  <div class="arena-section" id="arenaSection" data-page="arena">
+    <h3>⚔️ Arena Battle</h3>
+    <p class="diff-hint" id="diffHint">Pick your animal & difficulty, then fight for coins!</p>
+    <div class="battle-controls">
+      <select id="battleAnimal"></select>
+      <select id="battleDiff"></select>
+      <button class="btn-battle" id="btnFight" onclick="startBattle()">⚔️ Fight!</button>
+    </div>
+    <div class="stage">
+      <div class="fighter" id="fMe"><div class="f-emoji">❔</div><div class="f-name">-</div><div class="hp"><i></i></div></div>
+      <div style="align-self:center;font-size:1.6rem;font-weight:700">VS</div>
+      <div class="fighter" id="fEn"><div class="f-emoji">❔</div><div class="f-name">-</div><div class="hp"><i></i></div></div>
+    </div>
+    <div class="battle-result" id="battleResult"></div>
+    <div class="battle-log" id="battleLog">Battle log will appear here...</div>
+  </div>
+
+  <div class="shop-section" id="shopSection" data-page="shop">
+    <h3>🛒 Animal Shop (<span id="shopCount">0</span>)</h3>
+    <div class="shop-controls">
+      <input type="search" id="shopSearch" placeholder="Search animals..." oninput="renderShop()">
+      <select id="shopSort" onchange="renderShop()">
+        <option value="price">Sort: Price</option>
+        <option value="name">Sort: Name</option>
+        <option value="rarity">Sort: Rarity</option>
+      </select>
+    </div>
+    <div class="shop-grid" id="shopGrid"></div>
+    <div style="text-align:center;margin-top:14px;">
+      <button type="button" class="btn-buy" style="padding:10px 18px;font-size:0.95rem;" onclick="refreshShop()">🔄 Refresh Shop</button>
+    </div>
+  </div>
+
+  <nav class="tabbar">
+    <button type="button" data-tab="mix"><b>🧪</b><span></span></button>
+    <button type="button" data-tab="saved"><b>📦</b><span></span></button>
+    <button type="button" data-tab="arena"><b>⚔️</b><span></span></button>
+    <button type="button" data-tab="shop"><b>🛒</b><span></span></button>
+  </nav>
+  <div id="bgFloat"></div>
+
+  <footer id="appFooter">Made with ❤️ · Animal Mixer</footer>
+
+  <script>
+    const hewan = [
+      { nama: "Singa", emoji: "🦁", sifat: "garang dan berani", rarity: 8 },
+      { nama: "Gajah", emoji: "🐘", sifat: "besar dan bijaksana", rarity: 7 },
+      { nama: "Jerapah", emoji: "🦒", sifat: "tinggi dan anggun", rarity: 6 },
+      { nama: "Zebra", emoji: "🦓", sifat: "bergaris dan cepat", rarity: 5 },
+      { nama: "Panda", emoji: "🐼", sifat: "lucu dan pemalas", rarity: 9 },
+      { nama: "Koala", emoji: "🐨", sifat: "menggemaskan dan tidur terus", rarity: 8 },
+      { nama: "Monyet", emoji: "🐵", sifat: "nakal dan pintar", rarity: 4 },
+      { nama: "Penguin", emoji: "🐧", sifat: "imut dan kaku", rarity: 7 },
+      { nama: "Katak", emoji: "🐸", sifat: "loncat dan berisik", rarity: 3 },
+      { nama: "Rubah", emoji: "🦊", sifat: "cerdik dan lincah", rarity: 6 },
+      { nama: "Beruang", emoji: "🐻", sifat: "besar dan menggemaskan", rarity: 6 },
+      { nama: "Kelinci", emoji: "🐰", sifat: "cepat dan imut", rarity: 4 },
+      { nama: "Kucing", emoji: "🐱", sifat: "manja dan misterius", rarity: 3 },
+      { nama: "Anjing", emoji: "🐶", sifat: "setia dan ceria", rarity: 3 },
+      { nama: "Babi", emoji: "🐷", sifat: "lucu dan rakus", rarity: 4 },
+      { nama: "Sapi", emoji: "🐄", sifat: "tenang dan sabar", rarity: 2 },
+      { nama: "Hiu", emoji: "🦈", sifat: "galak dan cepat berenang", rarity: 8 },
+      { nama: "Burung", emoji: "🐦", sifat: "bebas dan bisa terbang", rarity: 3 },
+      { nama: "Ikan", emoji: "🐟", sifat: "tenang di air", rarity: 2 },
+      { nama: "Kuda", emoji: "🐴", sifat: "kuat dan gagah", rarity: 5 }
+    ];
+    let currentHybrid = null;
+    function esc(v) { return String(v == null ? "" : v).replace(/[&<>"'`\\]/g, c => "&#" + c.charCodeAt(0) + ";"); }
+    function acak(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function buatNamaHybrid(a, b) {
+      return a.nama.slice(0, Math.ceil(a.nama.length / 2)) + b.nama.slice(Math.floor(b.nama.length / 2)).toLowerCase();
+    }
+    function hitungKelangkaan(h1, h2) {
+      const base = ((h1.rarity + h2.rarity) / 2) * 9.2;
+      const bonus = (h1.rarity >= 8 && h2.rarity >= 8) ? 15 : 0;
+      return Math.min(99, Math.max(5, Math.round(base + bonus + Math.random() * 12 - 3)));
+    }
+    function generateStats(kelangkaan, special = false) {
+      if (special || kelangkaan >= 1000) return { kekuatan: 9999, kecepatan: 9999, kecerdasan: 9999, kelucuan: 9999, ketahanan: 9999 };
+      const base = Math.max(20, Math.min(100, kelangkaan) - 15);
+      const r = () => Math.floor(Math.random() * 18) - 5;
+      return {
+        kekuatan: Math.min(100, Math.max(10, base + r() + 8)),
+        kecepatan: Math.min(100, Math.max(10, base + r())),
+        kecerdasan: Math.min(100, Math.max(10, base + r() + 3)),
+        kelucuan: Math.min(100, Math.max(15, base + r() + 12)),
+        ketahanan: Math.min(100, Math.max(10, base + r() - 2))
+      };
+    }
+    function getRarityInfo(persen, isAdmin = false, isOwner = false, isVIP = false) {
+      if (isOwner) return { label: "👑 OWNER", color: "#d4a017", tier: "owner" };
+      if (isAdmin) return { label: "🛡️ ADMIN", color: "#a29bfe", tier: "admin" };
+      if (isVIP) return { label: "💎 VIP", color: "#00a8a8", tier: "vip" };
+
+      // Khusus non-number / infinity
+      if (persen === Infinity || persen === "∞" || persen === "Infinity") {
+        return { label: "∞ INFINITY+", color: "#e0aaff", tier: "infinity_symbol" };
+      }
+      const n = Number(persen);
+      if (!Number.isFinite(n) && persen !== -1) {
+        return { label: "❓ UNKNOWN", color: "#636e72", tier: "unknown" };
+      }
+
+      // Tier negatif
+      if (n === -1) return { label: "☠️ CURSED (-1)", color: "#6c3483", tier: "cursed" };
+      if (n < 0) return { label: "⬇️ BROKEN", color: "#636e72", tier: "broken" };
+
+      // Tier ultra (10 tambahan + yang lama)
+      if (n >= 1e12) return { label: "∞ ABSOLUTE", color: "#ffffff", tier: "absolute" };
+      if (n >= 1e9) return { label: "🧿 APEX", color: "#ff006e", tier: "apex" };
+      if (n >= 5e8) return { label: "🔮 NEXUS", color: "#8338ec", tier: "nexus" };
+      if (n >= 1e8) return { label: "⚛️ QUANTUM", color: "#3a86ff", tier: "quantum" };
+      if (n >= 5e7) return { label: "⏳ TEMPORAL", color: "#fb5607", tier: "temporal" };
+      if (n >= 50000) return { label: "Ω OMEGA", color: "#ff4d6d", tier: "omega" };
+      if (n >= 40000) return { label: "💠 TRANSCENDENT", color: "#c77dff", tier: "transcendent" };
+      if (n >= 30000) return { label: "🔱 INFINITY", color: "#7b2cff", tier: "infinity" };
+      if (n >= 25000) return { label: "🕳️ VOID", color: "#8d99ae", tier: "void" };
+      if (n >= 20000) return { label: "🌠 CELESTIAL", color: "#ffd166", tier: "celestial" };
+      if (n >= 15000) return { label: "🐉 BEAST", color: "#ff0000", tier: "beast" };
+      if (n >= 12000) return { label: "🌑 ABYSSAL", color: "#1d3557", tier: "abyssal" };
+      if (n >= 10000) return { label: "♾️ ETERNAL", color: "#ffeaa7", tier: "eternal" };
+      if (n >= 8000) return { label: "☀️ RADIANT", color: "#ffbe0b", tier: "radiant" };
+      if (n >= 6000) return { label: "🦴 PRIMORDIAL", color: "#bc6c25", tier: "primordial" };
+      if (n >= 5000) return { label: "🌀 COSMIC", color: "#81ecec", tier: "cosmic" };
+      if (n >= 3500) return { label: "👻 SPECTRAL", color: "#adb5bd", tier: "spectral" };
+      if (n >= 2000) return { label: "🏺 ANCIENT", color: "#e17055", tier: "ancient" };
+      if (n >= 1000) return { label: "✨ DIVINE", color: "#fd79a8", tier: "divine" };
+
+      // Tier standar
+      if (n >= 98) return { label: "👻 HIDDEN", color: "#2d3436", tier: "hidden" };
+      if (n >= 95) return { label: "🔮 SECRET", color: "#6c5ce7", tier: "secret" };
+      if (n >= 92) return { label: "🌌 GOD", color: "#fd79a8", tier: "god" };
+      if (n >= 87) return { label: "🦄 MYTHIC", color: "#a29bfe", tier: "mythic" };
+      if (n >= 82) return { label: "💎 LEGENDARY", color: "#e17055", tier: "legendary" };
+      if (n >= 70) return { label: "🔥 EPIC", color: "#e17055", tier: "epic" };
+      if (n >= 55) return { label: "⭐ RARE", color: "#fdcb6e", tier: "rare" };
+      if (n >= 35) return { label: "✨ UNCOMMON", color: "#00b894", tier: "uncommon" };
+      return { label: "🌿 COMMON", color: "#74b9ff", tier: "common" };
+    }
+    function getStatColor(v) {
+      if (v >= 85) return "#e17055";
+      if (v >= 70) return "#fdcb6e";
+      if (v >= 50) return "#00b894";
+      return "#74b9ff";
+    }
+    function showToast(pesan) {
+      const toast = document.getElementById("toast");
+      toast.textContent = pesan;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2300);
+    }
+    function campurHewan() {
+      let h1 = acak(hewan), h2 = acak(hewan);
+      while (h2.nama === h1.nama) h2 = acak(hewan);
+      const namaHybrid = buatNamaHybrid(h1, h2);
+      const deskripsi = `Makhluk aneh yang ${h1.sifat} seperti ${h1.nama}, tapi juga ${h2.sifat} seperti ${h2.nama}.`;
+      const kelangkaan = hitungKelangkaan(h1, h2);
+      const info = getRarityInfo(kelangkaan);
+      const stats = generateStats(kelangkaan);
+      currentHybrid = {
+        id: Date.now() + Math.random().toString(36).slice(2, 7),
+        nama: namaHybrid, emoji: h1.emoji + h2.emoji,
+        hewan1: h1.nama, hewan2: h2.nama, deskripsi, kelangkaan,
+        isAdmin: false, isOwner: false, isVIP: false, stats,
+        tanggal: new Date().toLocaleString("id-ID")
+      };
+      document.getElementById("mixer").innerHTML = `
+        <div class="animal-card"><span class="emoji">${h1.emoji}</span><div class="name">${h1.nama}</div></div>
+        <div class="symbol">+</div>
+        <div class="animal-card"><span class="emoji">${h2.emoji}</span><div class="name">${h2.nama}</div></div>
+        <div class="symbol">=</div>
+        <div class="animal-card hybrid"><span class="emoji">${h1.emoji}${h2.emoji}</span><div class="name">${namaHybrid}</div></div>`;
+      document.getElementById("hasil").innerHTML = `
+        <h2>✨ ${namaHybrid} ✨</h2><p>${deskripsi}</p>
+        <div class="rarity-box">
+          <span style="color:${info.color}">${info.label}</span>
+          <div class="rarity-bar"><div class="rarity-fill" style="width:${Math.min(100, kelangkaan)}%;background:${info.color}"></div></div>
+          <span style="color:${info.color}">${kelangkaan}%</span>
+        </div>`;
+      document.getElementById("btnSimpan").disabled = false;
+    }
+    function simpanHewan() {
+      if (!currentHybrid) return;
+      let saved = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+      if (saved.some(h => h.nama === currentHybrid.nama && h.kelangkaan === currentHybrid.kelangkaan)) {
+        showToast(t("toastExists")); return;
+      }
+      saved.unshift(currentHybrid);
+      localStorage.setItem("hewanTersimpan", JSON.stringify(saved));
+      renderSaved();
+      refreshBattleUI();
+      showToast(t("toastSaved"));
+      document.getElementById("btnSimpan").disabled = true;
+    }
+    function lihatDetailById(id) {
+      const saved = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+      const found = saved.find(h => h.id === id);
+      if (found) lihatDetail(found);
+    }
+    function lihatDetail(h) {
+      if (!h) return;
+      if (!h.stats) h.stats = generateStats(h.kelangkaan, h.isAdmin || h.isOwner || h.isVIP);
+      const info = getRarityInfo(h.kelangkaan, h.isAdmin, h.isOwner, h.isVIP);
+      const s = h.stats;
+      const gambar = h.gambar ? `<img class="modal-animal-img" src="${esc(h.gambar)}" alt="${esc(h.nama)}">` : `<div class="modal-emoji">${esc(h.emoji || "🐾")}</div>`;
+      let badge = "";
+      if (h.isOwner) badge = `<br><strong style="color:#d4a017">★ OWNER EXCLUSIVE</strong>`;
+      else if (h.isAdmin) badge = `<br><strong style="color:#a29bfe">★ ADMIN EXCLUSIVE</strong>`;
+      else if (h.isVIP) badge = `<br><strong style="color:#00a8a8">★ VIP EXCLUSIVE</strong>`;
+      document.getElementById("modalBody").innerHTML = `
+        ${gambar}
+        <div class="modal-nama">${esc(h.nama)}</div>
+        <div class="modal-rarity" style="color:${info.color}">${info.label} · ${esc(h.kelangkaan)}%</div>
+        <div class="modal-desc">${esc(h.deskripsi || "-")}</div>
+        <div class="stats-grid">
+          <div class="stat-item"><div class="stat-label">⚔️ Power</div><div class="stat-value">${esc(s.kekuatan)}</div><div class="stat-bar"><div class="stat-fill" style="width:${Math.min(100,s.kekuatan)}%;background:${getStatColor(s.kekuatan)}"></div></div></div>
+          <div class="stat-item"><div class="stat-label">⚡ Speed</div><div class="stat-value">${esc(s.kecepatan)}</div><div class="stat-bar"><div class="stat-fill" style="width:${Math.min(100,s.kecepatan)}%;background:${getStatColor(s.kecepatan)}"></div></div></div>
+          <div class="stat-item"><div class="stat-label">🧠 Intel</div><div class="stat-value">${esc(s.kecerdasan)}</div><div class="stat-bar"><div class="stat-fill" style="width:${Math.min(100,s.kecerdasan)}%;background:${getStatColor(s.kecerdasan)}"></div></div></div>
+          <div class="stat-item"><div class="stat-label">🥰 Cute</div><div class="stat-value">${esc(s.kelucuan)}</div><div class="stat-bar"><div class="stat-fill" style="width:${Math.min(100,s.kelucuan)}%;background:${getStatColor(s.kelucuan)}"></div></div></div>
+          <div class="stat-item"><div class="stat-label">🛡️ Defense</div><div class="stat-value">${esc(s.ketahanan)}</div><div class="stat-bar"><div class="stat-fill" style="width:${Math.min(100,s.ketahanan)}%;background:${getStatColor(s.ketahanan)}"></div></div></div>
+          <div class="stat-item"><div class="stat-label">✨ Total</div><div class="stat-value">${s.kekuatan+s.kecepatan+s.kecerdasan+s.kelucuan+s.ketahanan}</div><div class="stat-bar"><div class="stat-fill" style="width:100%;background:linear-gradient(90deg,#a29bfe,#fd79a8)"></div></div></div>
+        </div>
+        <div class="modal-info"><strong>Origin:</strong> ${esc(h.hewan1 || "?")} + ${esc(h.hewan2 || "?")}<br><strong>Date:</strong> ${esc(h.tanggal || "-")}${badge}</div>`;
+      document.getElementById("modalOverlay").classList.add("show");
+    }
+    function tutupModal(e) {
+      if (e && e.target !== document.getElementById("modalOverlay") && e.type === "click") return;
+      document.getElementById("modalOverlay").classList.remove("show");
+    }
+    function renderSaved() {
+      const saved = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+      const list = document.getElementById("savedList");
+      document.getElementById("jumlahTersimpan").textContent = saved.length;
+      refreshBattleUI();
+      if (!saved.length) { list.innerHTML = `<div class="empty-msg">${t("empty")}</div>`; return; }
+      list.innerHTML = saved.map(h => {
+        const info = getRarityInfo(h.kelangkaan, h.isAdmin, h.isOwner, h.isVIP);
+        const cls = h.isOwner ? "owner" : (h.isAdmin ? "admin" : (h.isVIP ? "vip" : ""));
+        const visual = h.gambar ? `<img class="animal-img" src="${esc(h.gambar)}" alt="">` : `<span class="emoji">${esc(h.emoji || "🐾")}</span>`;
+        return `<div class="saved-card ${cls}" style="--glow:${info.color}" onclick="lihatDetailById('${esc(h.id)}')">${visual}<div class="name">${esc(h.nama)}</div><div class="rarity-text" style="color:${info.color}">${info.label} · ${esc(h.kelangkaan)}%</div><button class="btn-hapus" onclick="event.stopPropagation();hapusSatu('${esc(h.id)}')">${t("delete") || "Delete"}</button></div>`;
+      }).join("");
+    }
+    function hapusSatu(id) {
+      let saved = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+      saved = saved.filter(h => h.id !== id);
+      localStorage.setItem("hewanTersimpan", JSON.stringify(saved));
+      renderSaved(); showToast(t("toastDeleted"));
+    }
+    function hapusSemua() {
+      if (!confirm(t("confirmDelete"))) return;
+      localStorage.removeItem("hewanTersimpan"); renderSaved(); showToast(t("toastDeletedAll"));
+    }
+    function exportData(){ showToast("Export disabled"); }
+
+    function prosesHewanImport(data, gambarMap = {}) {
+      if (!Array.isArray(data)) throw new Error("invalid");
+      let saved = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+      let tambah = 0;
+      data.forEach(item => {
+        if (!item.nama || typeof item.kelangkaan !== "number") return;
+        if (saved.some(h => h.id === item.id || (h.nama === item.nama && h.kelangkaan === item.kelangkaan))) return;
+        if (item.isOwner) item.isOwner = true;
+        if (item.isAdmin) item.isAdmin = true;
+        if (item.isVIP) item.isVIP = true;
+        if (!item.stats) item.stats = generateStats(item.kelangkaan, item.isAdmin || item.isOwner || item.isVIP);
+        if (item.idGambar) {
+          const key = item.idGambar;
+          item.gambar = gambarMap[key] || gambarMap[key + ".png"] || gambarMap[key.replace(/\.(png|jpg|jpeg|webp)$/i, "")];
+        }
+        if (!item.emoji) item.emoji = "🐾";
+        saved.unshift(item); tambah++;
+      });
+      localStorage.setItem("hewanTersimpan", JSON.stringify(saved));
+      renderSaved();
+      if (tambah === 0) showToast("⚠️ 0 imported (duplicate or invalid)");
+      else showToast(`${t("toastImport")} ${tambah}!`);
+    }
+    async function importData(event) {
+      const file = event.target.files[0]; if (!file) return; event.target.value = "";
+      const asText = () => new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = e => resolve(e.target.result);
+        reader.onerror = reject;
+        reader.readAsText(file);
+      });
+      try {
+        // Coba sebagai ZIP dulu (anml berisi gambar)
+        let handled = false;
+        if (file.name.endsWith(".anml") || file.name.endsWith(".zip") || (file.type && file.type.includes("zip"))) {
+          try {
+            const zip = await JSZip.loadAsync(file);
+            let jsonText = null; const gambarMap = {};
+            for (const [namaFile, entry] of Object.entries(zip.files)) {
+              if (entry.dir) continue;
+              const lower = namaFile.toLowerCase();
+              if (lower.endsWith(".json") || lower.endsWith(".anml")) jsonText = await entry.async("string");
+              else if (/\.(png|jpg|jpeg|webp)$/.test(lower)) {
+                const b64 = await entry.async("base64");
+                const ext = lower.split(".").pop();
+                const mime = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+                const dataUrl = `data:${mime};base64,${b64}`;
+                const base = namaFile.split("/").pop();
+                gambarMap[base] = dataUrl;
+                gambarMap[base.replace(/\.(png|jpg|jpeg|webp)$/i, "")] = dataUrl;
+              }
+            }
+            if (jsonText) {
+              prosesHewanImport(JSON.parse(jsonText), gambarMap);
+              handled = true;
+            }
+          } catch (zipErr) {
+            // bukan ZIP valid → lanjut parse sebagai teks JSON
+            console.log("not a zip anml, trying text", zipErr);
+          }
+        }
+        if (!handled) {
+          const text = await asText();
+          prosesHewanImport(JSON.parse(text));
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(t("toastFail"));
+      }
+    }
+
+    const i18n = {
+      en: { title: "🐾 Animal Mixer", subtitle: "Create, save & collect weird creatures!", mix: "🎲 Mix Again!", save: "💾 Save Animal", detail: "🔍 View Details", saved: "📦 Saved Animals", export: "⬇️ Export", import: "⬆️ Import", deleteAll: "🗑️ Delete All", footer: "Made with ❤️ · Animal Mixer", settings: "⚙️ Settings", language: "🌐 Language", theme: "🎨 Theme", hint: "Settings are saved automatically.", credits: "📜 Credits", creditsGame: "Game", creditsCreator: "Creator", creditsMusic: "Music", creditsTech: "Built with", creditsThanks: "Thanks for playing!", empty: "No animals saved yet.<br>Mix and save the good ones!", confirmDelete: "Delete all saved animals?", delete: "Delete", toastSaved: "✅ Saved!", toastExists: "⚠️ Already saved!", toastDeleted: "🗑️ Deleted", toastDeletedAll: "🗑️ All deleted", toastExport: "⬇️ Exported!", toastNoExport: "Nothing to export", toastImport: "⬆️ Imported", toastInvalid: "❌ Invalid file", toastFail: "❌ Failed to read file" },
+      id: { title: "🐾 Campur-Campur Hewan", subtitle: "Buat, simpan & koleksi makhluk aneh!", mix: "🎲 Campur Lagi!", save: "💾 Simpan Hewan", detail: "🔍 Lihat Detail", saved: "📦 Hewan Tersimpan", export: "⬇️ Export", import: "⬆️ Import", deleteAll: "🗑️ Hapus Semua", footer: "Dibuat dengan ❤️ · Campur-Campur Hewan", settings: "⚙️ Pengaturan", language: "🌐 Bahasa", theme: "🎨 Tema", hint: "Pengaturan disimpan otomatis.", credits: "📜 Kredit", creditsGame: "Game", creditsCreator: "Pembuat", creditsMusic: "Musik", creditsTech: "Dibuat dengan", creditsThanks: "Terima kasih sudah bermain!", empty: "Belum ada hewan tersimpan.<br>Ayo campur dan simpan!", confirmDelete: "Hapus semua hewan tersimpan?", delete: "Hapus", toastSaved: "✅ Tersimpan!", toastExists: "⚠️ Sudah ada!", toastDeleted: "🗑️ Dihapus", toastDeletedAll: "🗑️ Semua dihapus", toastExport: "⬇️ Berhasil export!", toastNoExport: "Belum ada data", toastImport: "⬆️ Berhasil import", toastInvalid: "❌ File tidak valid", toastFail: "❌ Gagal baca file" },
+      ms: { title: "🐾 Campur-Campur Haiwan", subtitle: "Cipta, simpan & kumpul makhluk pelik!", mix: "🎲 Campur Lagi!", save: "💾 Simpan Haiwan", detail: "🔍 Lihat Butiran", saved: "📦 Haiwan Disimpan", export: "⬇️ Eksport", import: "⬆️ Import", deleteAll: "🗑️ Padam Semua", footer: "Dibuat dengan ❤️ · Campur-Campur Haiwan", settings: "⚙️ Tetapan", language: "🌐 Bahasa", theme: "🎨 Tema", hint: "Tetapan disimpan automatik.", credits: "📜 Kredit", creditsGame: "Game", creditsCreator: "Pencipta", creditsMusic: "Muzik", creditsTech: "Dibina dengan", creditsThanks: "Terima kasih kerana bermain!", empty: "Belum ada haiwan disimpan.<br>Campur dan simpan!", confirmDelete: "Padam semua haiwan?", delete: "Padam", toastSaved: "✅ Disimpan!", toastExists: "⚠️ Sudah ada!", toastDeleted: "🗑️ Dipadam", toastDeletedAll: "🗑️ Semua dipadam", toastExport: "⬇️ Berjaya eksport!", toastNoExport: "Tiada data", toastImport: "⬆️ Berjaya import", toastInvalid: "❌ Fail tidak sah", toastFail: "❌ Gagal baca fail" },
+      es: { title: "🐾 Mezclador de Animales", subtitle: "¡Crea, guarda y colecciona criaturas!", mix: "🎲 ¡Mezclar!", save: "💾 Guardar", detail: "🔍 Ver detalles", saved: "📦 Animales guardados", export: "⬇️ Exportar", import: "⬆️ Importar", deleteAll: "🗑️ Borrar todo", footer: "Hecho con ❤️ · Mezclador de Animales", settings: "⚙️ Ajustes", language: "🌐 Idioma", theme: "🎨 Tema", hint: "Los ajustes se guardan automáticamente.", credits: "📜 Créditos", creditsGame: "Juego", creditsCreator: "Creador", creditsMusic: "Música", creditsTech: "Hecho con", creditsThanks: "¡Gracias por jugar!", empty: "Aún no hay animales.<br>¡Mezcla y guarda!", confirmDelete: "¿Borrar todos los animales?", delete: "Borrar", toastSaved: "✅ ¡Guardado!", toastExists: "⚠️ ¡Ya existe!", toastDeleted: "🗑️ Eliminado", toastDeletedAll: "🗑️ Todo eliminado", toastExport: "⬇️ ¡Exportado!", toastNoExport: "Nada que exportar", toastImport: "⬆️ Importado", toastInvalid: "❌ Archivo inválido", toastFail: "❌ Error al leer" },
+      pt: { title: "🐾 Misturador de Animais", subtitle: "Crie, salve e colecione criaturas!", mix: "🎲 Misturar!", save: "💾 Salvar", detail: "🔍 Ver detalhes", saved: "📦 Animais salvos", export: "⬇️ Exportar", import: "⬆️ Importar", deleteAll: "🗑️ Apagar tudo", footer: "Feito com ❤️ · Misturador de Animais", settings: "⚙️ Configurações", language: "🌐 Idioma", theme: "🎨 Tema", hint: "As configurações são salvas automaticamente.", credits: "📜 Créditos", creditsGame: "Jogo", creditsCreator: "Criador", creditsMusic: "Música", creditsTech: "Feito com", creditsThanks: "Obrigado por jogar!", empty: "Nenhum animal salvo.<br>Misture e salve!", confirmDelete: "Apagar todos os animais?", delete: "Apagar", toastSaved: "✅ Salvo!", toastExists: "⚠️ Já existe!", toastDeleted: "🗑️ Apagado", toastDeletedAll: "🗑️ Tudo apagado", toastExport: "⬇️ Exportado!", toastNoExport: "Nada para exportar", toastImport: "⬆️ Importado", toastInvalid: "❌ Arquivo inválido", toastFail: "❌ Falha ao ler" }
+    };
+    let currentLang = localStorage.getItem("appLang") || "en";
+    let currentTheme = localStorage.getItem("appTheme") || "default";
+    function t(key) { return (i18n[currentLang] && i18n[currentLang][key]) || i18n.en[key] || key; }
+    function applyLanguage() {
+      document.getElementById("appTitle").textContent = t("title");
+      document.getElementById("appSubtitle").textContent = t("subtitle");
+      document.getElementById("btnCampur").textContent = t("mix");
+      document.getElementById("btnSimpan").textContent = t("save");
+      document.getElementById("btnDetail").textContent = t("detail");
+      const c = document.getElementById("jumlahTersimpan").textContent;
+      document.getElementById("savedTitle").innerHTML = `${t("saved")} (<span id="jumlahTersimpan">${c}</span>)`;
+      const be = document.getElementById("btnExport"); if (be) be.textContent = t("export");
+      const bi = document.getElementById("btnImport"); if (bi) bi.textContent = t("import") + " Animals";
+      
+      document.getElementById("btnImport").textContent = t("import");
+      document.getElementById("btnHapusSemua").textContent = t("deleteAll");
+      document.getElementById("appFooter").textContent = t("footer");
+      document.getElementById("settingsTitle").textContent = t("settings");
+      document.getElementById("labelLanguage").textContent = t("language");
+      document.getElementById("labelTheme").textContent = t("theme");
+      document.getElementById("settingsHint").textContent = t("hint");
+      if (document.getElementById("creditsTitle")) {
+        document.getElementById("creditsTitle").textContent = t("credits");
+        document.getElementById("creditsGameLabel").textContent = t("creditsGame");
+        document.getElementById("creditsCreatorLabel").textContent = t("creditsCreator");
+        document.getElementById("creditsTechLabel").textContent = t("creditsTech");
+        document.getElementById("creditsThanks").textContent = t("creditsThanks");
+      }
+      document.title = t("title");
+      labelTabs();
+      renderSaved();
+    }
+    function gantiBahasa(lang) { currentLang = lang; localStorage.setItem("appLang", lang); applyLanguage(); }
+    function gantiTema(theme) { currentTheme = theme; localStorage.setItem("appTheme", theme); document.body.className = theme === "default" ? "" : "theme-" + theme; }
+    function bukaSettings() {
+      document.getElementById("selectLang").value = currentLang;
+      document.getElementById("selectTheme").value = currentTheme;
+      document.getElementById("settingsOverlay").classList.add("show");
+    }
+    function tutupSettings(e) {
+      if (e && e.target !== document.getElementById("settingsOverlay") && e.type === "click") return;
+      document.getElementById("settingsOverlay").classList.remove("show");
+    }
+    document.addEventListener("keydown", e => { if (e.key === "Escape") { tutupModal(); tutupSettings(); } });
+
+    // ===== BACKGROUND MUSIC =====
+    const bgMusic = document.getElementById("bgMusic");
+    const btnMusic = document.getElementById("btnMusic");
+    const musicStatus = document.getElementById("musicStatus");
+    let musicObjectUrl = null;
+
+    function setMusicStatus(msg) {
+      if (musicStatus) musicStatus.textContent = msg;
+    }
+
+    function tryDefaultMusicSources() {
+      setMusicStatus("tap 📁 to load");
+    }
+
+    function loadMusicFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file || !bgMusic) return;
+      if (musicObjectUrl) URL.revokeObjectURL(musicObjectUrl);
+      musicObjectUrl = URL.createObjectURL(file);
+      bgMusic.src = musicObjectUrl;
+      bgMusic.load();
+      document.getElementById("musicTitle").textContent = file.name.replace(/\.[^/.]+$/, "") || "Music";
+      setMusicStatus("loaded · tap play");
+      showToast("🎵 Music loaded");
+    }
+
+    if (bgMusic) {
+      const savedVol = Number(localStorage.getItem("musicVol") ?? 0.5);
+      bgMusic.volume = Number.isFinite(savedVol) ? savedVol : 0.5;
+      const volEl = document.getElementById("musicVolume");
+      if (volEl) volEl.value = bgMusic.volume;
+      tryDefaultMusicSources();
+    }
+
+    function toggleMusic() {
+      if (!bgMusic) return;
+      if (!bgMusic.src) {
+        showToast("Load music with 📁 first");
+        document.getElementById("musicFileInput").click();
+        return;
+      }
+      if (bgMusic.paused) {
+        bgMusic.play().then(() => {
+          btnMusic.textContent = "⏸️";
+          setMusicStatus("now playing");
+        }).catch((err) => {
+          console.error(err);
+          showToast("Cannot play — try 📁 load file");
+          setMusicStatus("blocked · load with 📁");
+        });
+      } else {
+        bgMusic.pause();
+        btnMusic.textContent = "▶️";
+        setMusicStatus("paused");
+      }
+    }
+
+    function setMusicVolume(v) {
+      if (!bgMusic) return;
+      bgMusic.volume = Number(v);
+      localStorage.setItem("musicVol", String(v));
+    }
+
+
+    
+    // ===== COINS / BATTLE / SHOP =====
+    function getCoins() {
+      const v = localStorage.getItem("playerCoins");
+      if (v === "Infinity" || v === "infinity") return Infinity;
+      const n = Number(v || 0);
+      return Number.isFinite(n) ? n : 0;
+    }
+    function setCoins(n) {
+      if (n === Infinity) {
+        localStorage.setItem("playerCoins", "Infinity");
+        const el = document.getElementById("coinDisplay");
+        if (el) el.textContent = "🪙 ∞";
+        return;
+      }
+      n = Math.max(0, Math.floor(Number(n) || 0));
+      localStorage.setItem("playerCoins", String(n));
+      const el = document.getElementById("coinDisplay");
+      if (el) el.textContent = "🪙 " + n;
+    }
+    function addCoins(n) {
+      const cur = getCoins();
+      if (cur === Infinity) { setCoins(Infinity); return; }
+      setCoins(cur + n);
+    }
+    function getDiamonds() {
+      const v = localStorage.getItem("playerDiamonds");
+      if (v === "Infinity" || v === "infinity") return Infinity;
+      const n = Number(v || 0);
+      return Number.isFinite(n) ? n : 0;
+    }
+    function setDiamonds(n) {
+      if (n === Infinity) {
+        localStorage.setItem("playerDiamonds", "Infinity");
+        const el = document.getElementById("diamondDisplay");
+        if (el) el.textContent = "💎 ∞";
+        return;
+      }
+      n = Math.max(0, Math.floor(Number(n) || 0));
+      localStorage.setItem("playerDiamonds", String(n));
+      const el = document.getElementById("diamondDisplay");
+      if (el) el.textContent = "💎 " + n;
+    }
+    function addDiamonds(n) {
+      const cur = getDiamonds();
+      if (cur === Infinity) { setDiamonds(Infinity); return; }
+      setDiamonds(cur + n);
+    }
+
+    const DIFFICULTIES = [
+      { id: 1,  name: "1 · Puppy",     mult: 0.55, coins: 8 },
+      { id: 2,  name: "2 · Easy",      mult: 0.70, coins: 14 },
+      { id: 3,  name: "3 · Normal",    mult: 0.90, coins: 22 },
+      { id: 4,  name: "4 · Hard",      mult: 1.10, coins: 32 },
+      { id: 5,  name: "5 · Expert",    mult: 1.30, coins: 45 },
+      { id: 6,  name: "6 · Master",    mult: 1.55, coins: 60 },
+      { id: 7,  name: "7 · Elite",     mult: 1.80, coins: 80 },
+      { id: 8,  name: "8 · Champion",  mult: 2.10, coins: 105 },
+      { id: 9,  name: "9 · Legend",    mult: 2.45, coins: 135 },
+      { id: 10, name: "10 · Mythic",   mult: 2.85, coins: 170 },
+      { id: 11, name: "11 · Divine",   mult: 3.30, coins: 220 },
+      { id: 12, name: "12 · Cosmic",   mult: 3.90, coins: 280 },
+      { id: 13, name: "13 · Eternal",  mult: 4.60, coins: 360 },
+      { id: 14, name: "14 · Omega",    mult: 5.50, coins: 480 },
+      { id: 15, name: "15 · Absolute", mult: 7.00, coins: 700 }
+    ];
+
+    const SHOP_PREFIX = ["Frost","Shadow","Solar","Crystal","Thunder","Neon","Royal","Wild","Silent","Blaze","Aqua","Storm","Lunar","Iron","Golden","Venom","Sky","Ancient","Pixel","Cyber","Mystic","Rapid","Grand","Tiny","Mega","Ultra","Hyper","Dark","Light","Chaos"];
+    const SHOP_BASE = [
+      ["Singa","🦁"],["Gajah","🐘"],["Jerapah","🦒"],["Zebra","🦓"],["Panda","🐼"],["Koala","🐨"],["Monyet","🐵"],["Penguin","🐧"],
+      ["Katak","🐸"],["Rubah","🦊"],["Beruang","🐻"],["Kelinci","🐰"],["Kucing","🐱"],["Anjing","🐶"],["Babi","🐷"],["Sapi","🐄"],
+      ["Hiu","🦈"],["Burung","🐦"],["Ikan","🐟"],["Kuda","🐴"],["Serigala","🐺"],["Elang","🦅"],["Naga","🐉"],["Unicorn","🦄"],
+      ["Phoenix","🔥"],["T-Rex","🦖"],["Owl","🦉"],["Turtle","🐢"],["Crocodile","🐊"],["Octopus","🐙"],["Dolphin","🐬"],["Whale","🐋"],
+      ["Bee","🐝"],["Butterfly","🦋"],["Spider","🕷️"],["Scorpion","🦂"],["Bat","🦇"],["Raccoon","🦝"],["Otter","🦦"],["Sloth","🦥"],
+      ["Flamingo","🦩"],["Peacock","🦚"],["Parrot","🦜"],["Swan","🦢"],["Duck","🦆"],["Chicken","🐔"],["Rooster","🐓"],["Turkey","🦃"],
+      ["Goat","🐐"],["Sheep","🐑"],["Camel","🐪"],["Llama","🦙"],["Deer","🦌"],["Moose","🫎"],["Boar","🐗"],["Rhino","🦏"],
+      ["Hippo","🦛"],["Gorilla","🦍"],["Orangutan","🦧"],["Leopard","🐆"],["Tiger","🐯"],["Cheetah","🐆"],["Panther","⬛"],["Lynx","🐱"],
+      ["Seal","🦭"],["Walrus","🦭"],["Crab","🦀"],["Lobster","🦞"],["Squid","🦑"],["Jellyfish","🪼"],["Starfish","⭐"],["Coral","🪸"],
+      ["Ant","🐜"],["Beetle","🪲"],["Snail","🐌"],["Worm","🪱"],["Mouse","🐭"],["Hamster","🐹"],["Hedgehog","🦔"],["Mole","🐀"],
+      ["Crow","🐦‍⬛"],["Raven","🐦‍⬛"],["Hawk","🦅"],["Falcon","🦅"],["Pigeon","🕊️"],["Dove","🕊️"],["Crane","🦩"],["Pelican","🐦"],
+      ["Kangaroo","🦘"],["Koalord","🐨"],["Platypus","🦫"],["Beaver","🦫"],["Skunk","🦨"],["Badger","🦡"],["Foxfire","🦊"],["Snowowl","🦉"]
+    ];
+
+    function buildShopCatalog() {
+      const list = [];
+      let i = 0;
+      while (list.length < 260) {
+        const pref = SHOP_PREFIX[i % SHOP_PREFIX.length];
+        const [base, emoji] = SHOP_BASE[i % SHOP_BASE.length];
+        const tier = 1 + (i % 12);
+        const price = 15 + tier * 12 + (i % 7) * 5;
+        const kel = 20 + tier * 6 + (i % 9);
+        list.push({
+          id: "shop-" + i,
+          nama: pref + base,
+          emoji: emoji,
+          harga: price,
+          kelangkaan: Math.min(99, kel),
+          deskripsi: "Shop animal: " + pref + " " + base + ".",
+          hewan1: pref,
+          hewan2: base,
+          stats: {
+            kekuatan: 30 + tier * 5 + (i % 11),
+            kecepatan: 28 + tier * 4 + (i % 13),
+            kecerdasan: 25 + tier * 5 + (i % 9),
+            kelucuan: 40 + (i % 40),
+            ketahanan: 30 + tier * 5 + (i % 10)
+          }
+        });
+        i++;
+      }
+      return list;
+    }
+    const SHOP_CATALOG = buildShopCatalog();
+    
+    const SPECIAL_POOL = [
+      { nama: "Crystal Drake", emoji: "💎🐉", base: "Drake" },
+      { nama: "Void Kitsune", emoji: "🕳️🦊", base: "Kitsune" },
+      { nama: "Absolute Phoenix", emoji: "∞🔥", base: "Phoenix" },
+      { nama: "Neon Leviathan", emoji: "🌊🦑", base: "Leviathan" },
+      { nama: "Solar Seraph", emoji: "☀️🪽", base: "Seraph" },
+      { nama: "Quantum Panther", emoji: "⚛️🐆", base: "Panther" },
+      { nama: "Abyssal Whale", emoji: "🌑🐋", base: "Whale" },
+      { nama: "Mythic Hydra", emoji: "🦄🐍", base: "Hydra" },
+      { nama: "Celestial Wolf", emoji: "🌠🐺", base: "Wolf" },
+      { nama: "Omega Tiger", emoji: "Ω🐯", base: "Tiger" },
+      { nama: "Temporal Owl", emoji: "⏳🦉", base: "Owl" },
+      { nama: "Nexus Raven", emoji: "🔮🐦‍⬛", base: "Raven" },
+      { nama: "Apex Dragon", emoji: "🧿🐲", base: "Dragon" },
+      { nama: "Radiant Stag", emoji: "☀️🦌", base: "Stag" },
+      { nama: "Spectral Cat", emoji: "👻🐱", base: "Cat" }
+    ];
+    const SPECIAL_RARITIES = [
+      { kelangkaan: 50000, label: "Ω OMEGA" },
+      { kelangkaan: 1e8, label: "⚛️ QUANTUM" },
+      { kelangkaan: 5e8, label: "🔮 NEXUS" },
+      { kelangkaan: 1e9, label: "🧿 APEX" },
+      { kelangkaan: 1e12, label: "∞ ABSOLUTE" },
+      { kelangkaan: 25000, label: "🕳️ VOID" },
+      { kelangkaan: 20000, label: "🌠 CELESTIAL" },
+      { kelangkaan: 10000, label: "♾️ ETERNAL" }
+    ];
+    function shopDayKey() {
+      const d = new Date();
+      return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate();
+    }
+    function getDailySpecials() {
+      const key = shopDayKey();
+      const cached = localStorage.getItem("specialDayKey");
+      const cachedList = localStorage.getItem("specialDayList");
+      if (cached === key && cachedList) {
+        try { return JSON.parse(cachedList); } catch (e) {}
+      }
+      const rnd = seededRand(hashStr(key + "|special-shop"));
+      const pool = SPECIAL_POOL.slice();
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+      }
+      const count = 1 + Math.floor(rnd() * 3); // 1..3
+      const picked = pool.slice(0, count).map((p, idx) => {
+        const rar = SPECIAL_RARITIES[Math.floor(rnd() * SPECIAL_RARITIES.length)];
+        const price = 1 + Math.floor(rnd() * 5); // 1..5 diamonds
+        const power = 5000 + Math.floor(rnd() * 95000);
+        return {
+          id: "special-day-" + key + "-" + idx,
+          nama: p.nama,
+          emoji: p.emoji,
+          hargaDiamond: price,
+          kelangkaan: rar.kelangkaan,
+          rarityLabel: rar.label,
+          deskripsi: "Daily special (" + rar.label + "). Changes every day.",
+          hewan1: "Special",
+          hewan2: p.base,
+          stats: {
+            kekuatan: power,
+            kecepatan: power - Math.floor(rnd() * 1000),
+            kecerdasan: power - Math.floor(rnd() * 1000),
+            kelucuan: 1000 + Math.floor(rnd() * 8000),
+            ketahanan: power - Math.floor(rnd() * 1000)
+          }
+        };
+      });
+      localStorage.setItem("specialDayKey", key);
+      localStorage.setItem("specialDayList", JSON.stringify(picked));
+      return picked;
+    }
+
+
+    function shopHourKey() {
+      const d = new Date();
+      return d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate() + "-" + d.getHours();
+    }
+    function seededRand(seed) {
+      let s = seed >>> 0;
+      return function() {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+    function hashStr(str) {
+      let h = 2166136261;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+    function getHourlyShop() {
+      const key = shopHourKey();
+      const cached = localStorage.getItem("shopHourKey");
+      const cachedList = localStorage.getItem("shopHourList");
+      if (cached === key && cachedList) {
+        try { return JSON.parse(cachedList); } catch (e) {}
+      }
+      const rnd = seededRand(hashStr(key + "|animal-shop"));
+      const pool = SHOP_CATALOG.slice();
+      // shuffle
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(rnd() * (i + 1));
+        const tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+      }
+      // take 48 items, vary prices a bit per hour
+      const picked = pool.slice(0, 48).map((a, idx) => {
+        const copy = Object.assign({}, a);
+        copy.stats = Object.assign({}, a.stats);
+        const wobble = Math.floor(rnd() * 21) - 10;
+        copy.harga = Math.max(5, a.harga + wobble + (idx % 5));
+        copy._hour = key;
+        return copy;
+      });
+      localStorage.setItem("shopHourKey", key);
+      localStorage.setItem("shopHourList", JSON.stringify(picked));
+      return picked;
+    }
+    function shopMsUntilNextHour() {
+      const now = new Date();
+      const next = new Date(now);
+      next.setMinutes(60, 0, 0);
+      return next.getTime() - now.getTime();
+    }
+    function scheduleShopRotation() {
+      if (window.__shopRotateTimer) clearTimeout(window.__shopRotateTimer);
+      window.__shopRotateTimer = setTimeout(function() {
+        localStorage.removeItem("shopHourKey");
+        localStorage.removeItem("shopHourList");
+        renderShop();
+        showToast("🛒 Shop rotated (new hour)");
+        scheduleShopRotation();
+      }, shopMsUntilNextHour() + 500);
+    }
+
+
+    function totalPower(h) {
+      const s = h.stats || generateStats(h.kelangkaan || 50, false);
+      return (Number(s.kekuatan)||0) + (Number(s.kecepatan)||0) + (Number(s.kecerdasan)||0) + (Number(s.ketahanan)||0) + (Number(s.kelucuan)||0) * 0.35;
+    }
+
+    function refreshBattleUI() {
+      const sel = document.getElementById("battleAnimal");
+      const diff = document.getElementById("battleDiff");
+      if (!sel || !diff) return;
+      const saved = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+      const oldSel = sel.value, oldDiff = diff.value;
+      sel.innerHTML = saved.length
+        ? saved.map(h => `<option value="${esc(h.id)}">${esc(h.emoji || "🐾")} ${esc(h.nama)}</option>`).join("")
+        : `<option value="">(save an animal first)</option>`;
+      if (saved.some(h => h.id === oldSel)) sel.value = oldSel;
+      diff.innerHTML = DIFFICULTIES.map(d => `<option value="${d.id}">${d.name} · 🪙${d.coins}</option>`).join("");
+      if (oldDiff) diff.value = oldDiff;
+      diff.onchange = updateHint;
+      updateHint();
+    }
+    function updateHint() {
+      const d = DIFFICULTIES[Number(document.getElementById("battleDiff").value) - 1] || DIFFICULTIES[0];
+      document.getElementById("diffHint").textContent = `Reward: ${d.coins} coins on win · Enemy power x${d.mult}`;
+    }
+
+    function makeEnemy(diff) {
+      const base = acak(hewan);
+      const mult = diff.mult;
+      const stats = {
+        kekuatan: Math.round((40 + diff.id * 8) * mult),
+        kecepatan: Math.round((35 + diff.id * 7) * mult),
+        kecerdasan: Math.round((30 + diff.id * 6) * mult),
+        kelucuan: Math.round(20 + diff.id * 3),
+        ketahanan: Math.round((40 + diff.id * 8) * mult)
+      };
+      return {
+        nama: "Rival " + base.nama,
+        emoji: "⚔️" + base.emoji,
+        kelangkaan: Math.min(99, 20 + diff.id * 5),
+        stats
+      };
+    }
+
+    function startBattle() {
+      if (battleBusy) return;
+      const saved = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+      const id = document.getElementById("battleAnimal").value;
+      const me = saved.find(h => h.id === id);
+      if (!me) { showToast("Save an animal first"); return; }
+      const diff = DIFFICULTIES.find(d => d.id === Number(document.getElementById("battleDiff").value)) || DIFFICULTIES[0];
+      const enemy = makeEnemy(diff);
+      if (!me.stats) me.stats = generateStats(me.kelangkaan || 50, me.isAdmin || me.isOwner || me.isVIP);
+
+      let myHP = 100 + (me.stats.ketahanan || 0) * 0.8;
+      let enHP = 100 + (enemy.stats.ketahanan || 0) * 0.8;
+      const log = [];
+      const events = [], maxMy = myHP, maxEn = enHP;
+      log.push(`⚔️ ${me.nama} VS ${enemy.nama}`);
+      log.push(`Difficulty: ${diff.name}`);
+
+      let turn = 0;
+      while (myHP > 0 && enHP > 0 && turn < 40) {
+        turn++;
+        const myFirst = (me.stats.kecepatan || 0) >= (enemy.stats.kecepatan || 0);
+        const attack = (atk, def, name) => {
+          const dmg = Math.max(3, Math.round((atk.kekuatan || 10) * (0.7 + Math.random() * 0.6) - (def.ketahanan || 0) * 0.15));
+          return dmg;
+        };
+        if (myFirst) {
+          const d = attack(me.stats, enemy.stats);
+          enHP -= d; events.push([true, d, enHP]);
+          log.push(`T${turn}: ${me.nama} hits for ${d} · Enemy HP ${Math.max(0, Math.round(enHP))}`);
+          if (enHP <= 0) break;
+          const d2 = attack(enemy.stats, me.stats);
+          myHP -= d2; events.push([false, d2, myHP]);
+          log.push(`T${turn}: ${enemy.nama} hits for ${d2} · Your HP ${Math.max(0, Math.round(myHP))}`);
+        } else {
+          const d2 = attack(enemy.stats, me.stats);
+          myHP -= d2; events.push([false, d2, myHP]);
+          log.push(`T${turn}: ${enemy.nama} hits for ${d2} · Your HP ${Math.max(0, Math.round(myHP))}`);
+          if (myHP <= 0) break;
+          const d = attack(me.stats, enemy.stats);
+          enHP -= d; events.push([true, d, enHP]);
+          log.push(`T${turn}: ${me.nama} hits for ${d} · Enemy HP ${Math.max(0, Math.round(enHP))}`);
+        }
+      }
+
+      const won = enHP <= 0 && myHP > 0;
+      const result = document.getElementById("battleResult");
+      const logEl = document.getElementById("battleLog");
+      let color, text;
+      if (won) {
+        addCoins(diff.coins);
+        color = "#00b894";
+        text = `🏆 Victory! +${diff.coins} coins`;
+        log.push(`WIN · +${diff.coins} coins (total ${getCoins()})`);
+      } else {
+        const pity = 2;
+        addCoins(pity);
+        color = "#d63031";
+        text = `💀 Defeat... +${pity} pity coins`;
+        log.push(`LOSE · +${pity} pity coins`);
+      }
+      playBattle(me, enemy, events, maxMy, maxEn, won, () => {
+        result.style.color = color;
+        result.textContent = text;
+        logEl.textContent = log.join("\n");
+        if (won) { confetti(); sfx([523,659,784,1047]); } else sfx([330,262,196]);
+      });
+      result.textContent = "";
+      logEl.textContent = "...";
+    }
+
+    
+    
+    function renderShop() {
+      const grid = document.getElementById("shopGrid");
+      if (!grid) return;
+      const hourly = getHourlyShop();
+      // special diamond animals always shown at top
+      const specials = getDailySpecials();
+      const q = (document.getElementById("shopSearch")?.value || "").toLowerCase();
+      const sort = document.getElementById("shopSort")?.value || "price";
+      let list = hourly.filter(a => String(a.nama).toLowerCase().includes(q) || String(a.emoji).includes(q));
+      if (sort === "name") list = list.slice().sort((a,b) => a.nama.localeCompare(b.nama));
+      else if (sort === "rarity") list = list.slice().sort((a,b) => b.kelangkaan - a.kelangkaan);
+      else list = list.slice().sort((a,b) => a.harga - b.harga);
+      const countEl = document.getElementById("shopCount");
+      if (countEl) countEl.textContent = String(list.length) + " / hour";
+      const coins = getCoins();
+      const key = shopHourKey();
+      const minsLeft = Math.max(1, Math.ceil(shopMsUntilNextHour() / 60000));
+      const specialHtml = specials.map(a => {
+        const d = getDiamonds();
+        const can = d === Infinity || d >= a.hargaDiamond;
+        return `<div class="shop-card" style="border-color:#74b9ff;background:linear-gradient(145deg,#eaf6ff,#fff);">
+          <div style="font-size:0.72rem;font-weight:800;color:#0984e3;margin-bottom:4px;">💎 SPECIAL</div>
+          <div class="emoji">${a.emoji}</div>
+          <div class="name">${a.nama}</div>
+          <div class="rarity-text" style="font-size:0.75rem;color:#6c5ce7;font-weight:800;">${a.rarityLabel || "✨ SPECIAL"}</div>
+          <div class="price">💎 ${a.hargaDiamond}</div>
+          <button type="button" class="btn-buy" data-buy-diamond="${a.id}" style="background:#0984e3;" ${can ? "" : "disabled"}>${can ? "Buy" : "Need 💎"}</button>
+        </div>`;
+      }).join("");
+      grid.innerHTML = specialHtml + `<div class="empty-msg" style="grid-column:1/-1;padding:8px;">🕒 Hour shop ~${minsLeft}m · 💎 Specials refresh daily (${shopDayKey()})</div>` + list.map(a => {
+        const can = coins >= a.harga;
+        return `<div class="shop-card" style="--glow:${getRarityInfo(a.kelangkaan).color}" data-shop-id="${a.id}">
+          <div class="emoji">${a.emoji}</div>
+          <div class="name">${a.nama}</div>
+          <div class="rarity-text" style="font-size:0.75rem;color:#636e72">${a.kelangkaan}%</div>
+          <div class="price">🪙 ${a.harga}</div>
+          <button type="button" class="btn-buy" data-buy-id="${a.id}" ${can ? "" : "disabled"}>${can ? "Buy" : "Need coins"}</button>
+        </div>`;
+      }).join("");
+    }
+
+    function refreshShop() {
+      // only re-render current hour stock (does not skip the 1-hour lock)
+      renderShop();
+      const minsLeft = Math.max(1, Math.ceil(shopMsUntilNextHour() / 60000));
+      showToast("🔄 Shop refreshed · next change ~" + minsLeft + " min");
+    }
+
+    function buySpecialDiamond(id) {
+      try {
+        const item = getDailySpecials().find(x => x.id === id);
+        if (!item) { showToast("Special not found"); return; }
+        const d = getDiamonds();
+        if (!(d === Infinity || d >= item.hargaDiamond)) {
+          showToast("Need " + item.hargaDiamond + " 💎 (you have " + d + ")");
+          return;
+        }
+        if (d !== Infinity) setDiamonds(d - item.hargaDiamond);
+        const animal = {
+          id: "special-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+          nama: item.nama,
+          emoji: item.emoji,
+          hewan1: item.hewan1,
+          hewan2: item.hewan2,
+          deskripsi: item.deskripsi,
+          kelangkaan: item.kelangkaan,
+          isAdmin: false, isOwner: false, isVIP: false,
+          stats: Object.assign({}, item.stats),
+          tanggal: new Date().toLocaleString("id-ID")
+        };
+        const saved = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+        saved.unshift(animal);
+        localStorage.setItem("hewanTersimpan", JSON.stringify(saved));
+        renderSaved();
+        if (typeof refreshBattleUI === "function") refreshBattleUI();
+        renderShop();
+        showToast("💎 Bought " + item.nama);
+      } catch (err) {
+        console.error(err);
+        showToast("Buy failed");
+      }
+    }
+
+    function buyShopAnimal(id) {
+      try {
+        const hourly = getHourlyShop();
+        const item = hourly.find(x => x.id === id) || SHOP_CATALOG.find(x => x.id === id);
+        if (!item) { showToast("Item not found — wait for next hour / refresh"); return; }
+        const coins = getCoins();
+        if (coins < item.harga) {
+          showToast("Need " + item.harga + " coins (you have " + coins + ")");
+          return;
+        }
+        setCoins(coins - item.harga);
+        const animal = {
+          id: "bought-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7),
+          nama: item.nama,
+          emoji: item.emoji,
+          hewan1: item.hewan1 || "Shop",
+          hewan2: item.hewan2 || item.nama,
+          deskripsi: item.deskripsi || ("Bought from shop: " + item.nama),
+          kelangkaan: Number(item.kelangkaan) || 30,
+          isAdmin: false, isOwner: false, isVIP: false,
+          stats: Object.assign({ kekuatan: 40, kecepatan: 40, kecerdasan: 40, kelucuan: 40, ketahanan: 40 }, item.stats || {}),
+          tanggal: new Date().toLocaleString("id-ID")
+        };
+        const saved = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+        saved.unshift(animal);
+        localStorage.setItem("hewanTersimpan", JSON.stringify(saved));
+        renderSaved();
+        if (typeof refreshBattleUI === "function") refreshBattleUI();
+        renderShop();
+        showToast("🛒 Bought " + item.nama);
+      } catch (err) {
+        console.error(err);
+        showToast("Buy failed");
+      }
+    }
+
+
+    if (!window.__shopBuyBound) {
+      window.__shopBuyBound = true;
+      document.addEventListener("click", function(e) {
+        const btn = e.target.closest("[data-buy-id], [data-buy-diamond]");
+        if (!btn || btn.disabled) return;
+        e.preventDefault();
+        const dId = btn.getAttribute("data-buy-diamond");
+        if (dId) { buySpecialDiamond(dId); return; }
+        buyShopAnimal(btn.getAttribute("data-buy-id"));
+      });
+    }
+
+    function triggerImportCoins() {
+      const el = document.getElementById("fileImportCoins");
+      if (el) el.click();
+    }
+    function triggerImportDiamonds() {
+      const el = document.getElementById("fileImportDiamonds");
+      if (el) el.click();
+    }
+
+    function importCoins(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      event.target.value = "";
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          let raw = String(ev.target.result || "").trim();
+          let amount = 0;
+          if (/^-?\d+(\.\d+)?$/.test(raw)) amount = Number(raw);
+          else {
+            const data = JSON.parse(raw);
+            if (typeof data === "number") amount = data;
+            else if (data && typeof data.coins === "number") amount = data.coins;
+            else if (data && typeof data.playerCoins === "number") amount = data.playerCoins;
+            else if (data && typeof data.coin === "number") amount = data.coin;
+            else throw new Error("format");
+          }
+          amount = Math.max(0, Math.floor(amount));
+          setCoins(amount);
+          renderShop();
+          showToast("🪙 Coins set to " + amount);
+        } catch (err) {
+          console.error(err);
+          showToast("Invalid coin file");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function importDiamonds(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      event.target.value = "";
+      const reader = new FileReader();
+      reader.onload = function(ev) {
+        try {
+          let raw = String(ev.target.result || "").trim();
+          let amount = 0;
+          if (/^(Infinity|infinity|∞)$/i.test(raw)) { setDiamonds(Infinity); renderShop(); showToast("💎 Diamonds set to ∞"); return; }
+          if (/^-?\d+(\.\d+)?$/.test(raw)) amount = Number(raw);
+          else {
+            const data = JSON.parse(raw);
+            if (data === "Infinity" || data === "infinity") { setDiamonds(Infinity); renderShop(); showToast("💎 Diamonds set to ∞"); return; }
+            if (typeof data === "number") amount = data;
+            else if (data && (data.diamonds === "Infinity" || data.diamond === "Infinity")) { setDiamonds(Infinity); renderShop(); showToast("💎 Diamonds set to ∞"); return; }
+            else if (data && typeof data.diamonds === "number") amount = data.diamonds;
+            else if (data && typeof data.diamond === "number") amount = data.diamond;
+            else throw new Error("format");
+          }
+          amount = Math.max(0, Math.floor(amount));
+          setDiamonds(amount);
+          renderShop();
+          showToast("💎 Diamonds set to " + amount);
+        } catch (err) {
+          console.error(err);
+          showToast("Invalid diamond file");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+
+
+
+    // ===== EFEK, ANIMASI, TAB =====
+    let battleBusy = false, mixBusy = false, audioCtx = null;
+    let sfxOn = localStorage.getItem("sfxOn") !== "0";
+    function sfx(notes, step = 0.09) {
+      if (!sfxOn) return;
+      try {
+        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+        audioCtx.resume();
+        notes.forEach((f, i) => {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain(), at = audioCtx.currentTime + i * step;
+          o.type = "triangle"; o.frequency.value = f;
+          g.gain.setValueAtTime(0.12, at); g.gain.exponentialRampToValueAtTime(0.001, at + step * 1.6);
+          o.connect(g).connect(audioCtx.destination); o.start(at); o.stop(at + step * 1.7);
+        });
+      } catch (e) {}
+    }
+    function toggleSfx() {
+      sfxOn = !sfxOn; localStorage.setItem("sfxOn", sfxOn ? "1" : "0");
+      document.getElementById("btnSfx").textContent = sfxOn ? "🔊" : "🔇";
+      sfx([660, 880]);
+    }
+    function confetti() {
+      for (let i = 0; i < 36; i++) {
+        const c = document.createElement("span");
+        c.className = "confetti"; c.textContent = acak(["🎉","✨","⭐","🐾","💖"]);
+        c.style.left = Math.random() * 100 + "vw";
+        c.style.animationDelay = Math.random() * 0.5 + "s";
+        document.body.appendChild(c); setTimeout(() => c.remove(), 3000);
+      }
+    }
+    function glowHybrid() {
+      const card = document.querySelector(".animal-card.hybrid");
+      if (card && currentHybrid) card.style.setProperty("--glow", getRarityInfo(currentHybrid.kelangkaan).color);
+    }
+    function campurAnimasi() {
+      if (mixBusy) return;
+      mixBusy = true;
+      const ids = ["btnCampur", "btnSimpan", "btnDetail"].map(i => document.getElementById(i));
+      ids.forEach(b => b.disabled = true);
+      let n = 0;
+      const timer = setInterval(() => {
+        document.querySelectorAll("#mixer .emoji").forEach(el => { el.textContent = acak(hewan).emoji; el.classList.add("shaking"); });
+        sfx([300 + n * 60], 0.05);
+        if (++n < 9) return;
+        clearInterval(timer);
+        campurHewan(); glowHybrid();
+        ids.forEach(b => b.disabled = false);
+        mixBusy = false;
+        sfx([523, 784, 1047]);
+        if (currentHybrid.kelangkaan >= 70) confetti();
+      }, 90);
+    }
+    function playBattle(me, enemy, events, maxMy, maxEn, won, done) {
+      battleBusy = true;
+      const btn = document.getElementById("btnFight"), A = document.getElementById("fMe"), B = document.getElementById("fEn");
+      btn.disabled = true;
+      [[A, me], [B, enemy]].forEach(([el, h]) => {
+        el.className = "fighter";
+        el.querySelector(".f-emoji").textContent = h.emoji || "🐾";
+        el.querySelector(".f-name").textContent = h.nama;
+        el.querySelector(".hp i").style.width = "100%";
+        el.querySelector(".hp i").style.background = "#2ecc71";
+      });
+      const delay = Math.max(90, Math.min(450, 5000 / events.length));
+      let i = 0;
+      (function next() {
+        if (i >= events.length) {
+          (won ? B : A).classList.add("ko");
+          battleBusy = false; btn.disabled = false; done(); return;
+        }
+        const [mine, dmg, hp] = events[i++];
+        const from = mine ? A : B, to = mine ? B : A;
+        from.classList.add(mine ? "atk-l" : "atk-r");
+        to.classList.add("hit");
+        const pct = Math.max(0, hp / (mine ? maxEn : maxMy) * 100);
+        const bar = to.querySelector(".hp i");
+        bar.style.width = pct + "%";
+        bar.style.background = pct > 50 ? "#2ecc71" : pct > 20 ? "#f1c40f" : "#e74c3c";
+        const d = document.createElement("div"); d.className = "dmg"; d.textContent = "-" + dmg;
+        to.appendChild(d); setTimeout(() => d.remove(), 600);
+        sfx([mine ? 220 : 160], 0.05);
+        setTimeout(() => { from.classList.remove("atk-l", "atk-r"); to.classList.remove("hit"); next(); }, delay);
+      })();
+    }
+    const TAB_NAMES = { en:["Mix","Collection","Arena","Shop"], id:["Campur","Koleksi","Arena","Toko"], ms:["Campur","Koleksi","Arena","Kedai"], es:["Mezclar","Colección","Arena","Tienda"], pt:["Misturar","Coleção","Arena","Loja"] };
+    function labelTabs() {
+      document.querySelectorAll(".tabbar span").forEach((el, i) => el.textContent = (TAB_NAMES[currentLang] || TAB_NAMES.en)[i]);
+    }
+    function bukaTab(name) {
+      document.querySelectorAll("[data-page]").forEach(el => el.classList.toggle("active", el.dataset.page === name));
+      document.querySelectorAll("[data-tab]").forEach(el => el.classList.toggle("active", el.dataset.tab === name));
+      if (name === "shop") renderShop();
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll("[data-tab]").forEach(b => b.addEventListener("click", () => { sfx([700], 0.05); bukaTab(b.dataset.tab); }));
+    for (let i = 0; i < 16; i++) {
+      const e = document.createElement("span");
+      e.textContent = acak(hewan).emoji;
+      e.style.cssText = `left:${Math.random()*100}%;font-size:${18+Math.random()*26}px;animation-duration:${14+Math.random()*18}s;animation-delay:-${Math.random()*30}s`;
+      document.getElementById("bgFloat").appendChild(e);
+    }
+    // perbaiki special lama yang tersimpan sebagai OWNER
+    (function () {
+      const list = JSON.parse(localStorage.getItem("hewanTersimpan") || "[]");
+      list.forEach(h => { if (String(h.id).startsWith("special-") && h.hewan1 === "Special") h.isOwner = h.isVIP = false; });
+      localStorage.setItem("hewanTersimpan", JSON.stringify(list));
+    })();
+    document.getElementById("btnSfx").textContent = sfxOn ? "🔊" : "🔇";
+
+    document.body.className = currentTheme === "default" ? "" : "theme-" + currentTheme;
+    applyLanguage();
+    campurHewan();
+    renderSaved();
+    setCoins(getCoins());
+    setDiamonds(getDiamonds());
+    refreshBattleUI();
+    renderShop();
+    scheduleShopRotation();
+    glowHybrid();
+    bukaTab("mix");
+  </script>
+  <script>
+  // ================== 30 FITUR ANIMAL MIXER ==================
+  // Ganti kode ini kalau game dibagikan. Catatan: kode tetap bisa dibaca lewat "view source".
+  const KODE_PANEL = "9b_783_ao_76_admin_panel_&_owner_panel"; // satu kode untuk Admin & Owner
+  const $ = id => document.getElementById(id);
+  const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
+  const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { showToast("⚠️ Penyimpanan penuh"); return false; } };
+  const getSaved = () => readJSON("hewanTersimpan", []);
+  const setSaved = list => { writeJSON("hewanTersimpan", list); renderSaved(); };
+  const hari = (geser = 0) => { const d = new Date(Date.now() + geser * 864e5); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+  const uid = p => p + "-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
+  const power = h => Object.values(h.stats || {}).reduce((a, b) => a + (Number(b) || 0), 0);
+
+  const BARU = { nama: "Trainer", avatar: "🧑", xp: 0, role: "", stats: {}, dex: {}, secrets: {}, items: { essence: 1, potion: 1, egg: 1, ticket: 1 },
+    skins: ["none"], daily: { last: "", streak: 0 }, ach: {}, quest: { day: "", prog: {}, claimed: {} }, boss: 0, traded: [], trade: { day: "", done: {} },
+    fx: true, bgm: false, sfxVol: 0.5 };
+  let am = Object.assign({}, BARU, readJSON("amData", {}));
+  am.items = Object.assign({}, BARU.items, am.items);
+  let simpanData = () => writeJSON("amData", am);
+
+  // Bersihkan data hewan dari file / kode orang lain
+  function bersih(h) {
+    if (!h || typeof h !== "object" || !h.nama) return null;
+    const txt = (v, n) => String(v ?? "").slice(0, n);
+    const k = Number(h.kelangkaan);
+    const out = {
+      id: String(h.id || "").replace(/[^\w-]/g, "") || uid("in"),
+      nama: txt(h.nama, 40), emoji: txt(h.emoji || "🐾", 12), hewan1: txt(h.hewan1, 30), hewan2: txt(h.hewan2, 30),
+      deskripsi: txt(h.deskripsi, 300), tanggal: txt(h.tanggal, 40), kelangkaan: Number.isFinite(k) ? k : 30,
+      isAdmin: !!h.isAdmin, isOwner: !!h.isOwner, isVIP: !!h.isVIP, fav: !!h.fav,
+      level: Math.min(3, Math.max(0, parseInt(h.level) || 0)), skin: SKINS[h.skin] ? h.skin : "none"
+    };
+    if (h.stats) { out.stats = {}; ["kekuatan", "kecepatan", "kecerdasan", "kelucuan", "ketahanan"].forEach(s => out.stats[s] = Math.min(1e6, Math.max(0, Number(h.stats[s]) || 0))); }
+    else out.stats = generateStats(out.kelangkaan);
+    if (typeof h.gambar === "string" && /^(data:image\/|https:\/\/)/.test(h.gambar)) out.gambar = h.gambar;
+    return out;
+  }
+
+  // ---------- XP, statistik, quest ----------
+  const levelOf = () => 1 + Math.floor(am.xp / 100);
+  function catat(k, n = 1) {
+    am.stats[k] = (am.stats[k] || 0) + n;
+    cekHari();
+    am.quest.prog[k] = (am.quest.prog[k] || 0) + n;
+    am.xp += ({ mix: 2, win: 15, boss: 60, hatch: 10, evolve: 20, save: 3 })[k] || 1;
+    simpanData();
+  }
+  function cekHari() {
+    if (am.quest.day !== hari()) am.quest = { day: hari(), prog: {}, claimed: {} };
+    if (am.trade.day !== hari()) am.trade = { day: hari(), done: {} };
+  }
+  const isVIP = () => ["vip", "ao"].includes(am.role);
+  function hadiah(r) {
+    if (r.coins) addCoins(r.coins);
+    if (r.diamonds) addDiamonds(r.diamonds);
+    Object.keys(am.items).forEach(k => { if (r[k]) am.items[k] += r[k]; });
+    simpanData(); sfx([523, 784, 1047]);
+  }
+  const ITEM = { essence: ["🧬", "Essence", "Untuk evolusi", { coins: 60 }], potion: ["🧪", "Potion", "HP +30% di pertarungan berikutnya", { coins: 40 }],
+    egg: ["🥚", "Mystery Egg", "Berisi hewan acak", { coins: 100 }], ticket: ["🎟️", "Tiket Boss", "Untuk melawan boss", { coins: 80 }] };
+  const teksHadiah = r => Object.entries(r).map(([k, v]) => `${v} ${({ coins: "🪙", diamonds: "💎" })[k] || ITEM[k][0]}`).join(" + ");
+
+  // ---------- Hewan baru ----------
+  function tambahHewan(h) { const list = getSaved(); list.unshift(h); setSaved(list); }
+  function buatHewan(nama, emoji, kelangkaan, asal, desk) {
+    return { id: uid("am"), nama, emoji, hewan1: asal, hewan2: nama, deskripsi: desk, kelangkaan, stats: generateStats(kelangkaan),
+      isAdmin: false, isOwner: false, isVIP: false, tanggal: new Date().toLocaleString("id-ID") };
+  }
+
+  // ---------- Secret animals + ensiklopedia ----------
+  const SECRETS = [
+    { a: "Singa", b: "Burung", nama: "Griffin", emoji: "🦁🪽", hint: "Raja darat yang ingin terbang" },
+    { a: "Kuda", b: "Burung", nama: "Pegasus", emoji: "🐴🪽", hint: "Si gagah yang menunggang angin" },
+    { a: "Hiu", b: "Anjing", nama: "Sharkdog", emoji: "🦈🐶", hint: "Sahabat setia dari laut" },
+    { a: "Panda", b: "Koala", nama: "Raja Tidur", emoji: "👑😴", hint: "Dua tukang tidur bertemu" },
+    { a: "Kucing", b: "Ikan", nama: "Nekomaid", emoji: "🐱🧜", hint: "Makanan favorit jadi teman" },
+    { a: "Rubah", b: "Kelinci", nama: "Kitsune Bulan", emoji: "🦊🌙", hint: "Si cerdik dan si lincah" }
+  ];
+  const campurAsli = campurHewan;
+  campurHewan = function () {
+    campurAsli();
+    const h = currentHybrid;
+    am.dex[[h.hewan1, h.hewan2].sort().join("+")] = 1;
+    const s = SECRETS.find(x => [x.a, x.b].sort().join() === [h.hewan1, h.hewan2].sort().join()) || (Math.random() < 0.02 ? acak(SECRETS) : null);
+    if (s) {
+      Object.assign(h, { nama: s.nama, emoji: s.emoji, kelangkaan: 96, stats: generateStats(100), deskripsi: "Hewan rahasia! " + s.hint + "." });
+      am.secrets[s.nama] = 1;
+      $("hasil").innerHTML = `<h2>🔮 RAHASIA: ${s.nama}</h2><p>${h.deskripsi}</p><div style="font-size:3rem">${s.emoji}</div>`;
+      const card = document.querySelector(".animal-card.hybrid");
+      card.querySelector(".emoji").textContent = s.emoji; card.querySelector(".name").textContent = s.nama;
+      confetti();
+    }
+    catat("mix"); writeJSON("amHybrid", h);
+  };
+  const simpanAsli = simpanHewan;
+  simpanHewan = function () { const n = getSaved().length; simpanAsli(); if (getSaved().length > n) catat("save"); };
+
+  // ---------- Koleksi: cari, filter, detail ----------
+  const renderLama = renderSaved;
+  renderSaved = function () {
+    const all = getSaved(), list = $("savedList");
+    $("jumlahTersimpan").textContent = all.length;
+    refreshBattleUI();
+    const q = ($("cari")?.value || "").toLowerCase(), f = $("saring")?.value || "", s = $("urut")?.value || "";
+    let shown = all.filter(h => String(h.nama).toLowerCase().includes(q) && (!f || (f === "fav" ? h.fav : f === "evo" ? h.level : f === "rare" ? h.kelangkaan >= 55 : h.kelangkaan < 55)));
+    if (s === "power") shown.sort((a, b) => power(b) - power(a));
+    if (s === "rarity") shown.sort((a, b) => b.kelangkaan - a.kelangkaan);
+    if (s === "name") shown.sort((a, b) => String(a.nama).localeCompare(b.nama));
+    if (!shown.length) { list.innerHTML = `<div class="empty-msg">${all.length ? "Tidak ada yang cocok." : t("empty")}</div>`; return; }
+    list.innerHTML = shown.map(h => {
+      const info = getRarityInfo(h.kelangkaan, h.isAdmin, h.isOwner, h.isVIP);
+      const vis = h.gambar ? `<img class="animal-img" src="${esc(h.gambar)}" alt="">` : `<span class="emoji">${esc(h.emoji || "🐾")}</span>`;
+      return `<div class="saved-card skin-${esc(h.skin || "none")}" style="--glow:${info.color}" onclick="lihatDetailById('${esc(h.id)}')">${vis}<div class="name">${h.fav ? "❤️ " : ""}${esc(h.nama)} ${"⭐".repeat(h.level || 0)}</div><div class="rarity-text" style="color:${info.color}">${info.label} · ${esc(h.kelangkaan)}%</div><button class="btn-hapus" onclick="event.stopPropagation();hapusSatu('${esc(h.id)}')">${t("delete")}</button></div>`;
+    }).join("");
+  };
+  $("savedList").insertAdjacentHTML("beforebegin", `<input class="field" id="cari" type="search" placeholder="🔎 Cari hewan..." oninput="renderSaved()">
+    <div style="display:flex;gap:8px"><select class="field" id="saring" onchange="renderSaved()"><option value="">Semua</option><option value="fav">❤️ Favorit</option><option value="rare">⭐ Rare ke atas</option><option value="common">🌿 Di bawah Rare</option><option value="evo">🧬 Berevolusi</option></select>
+    <select class="field" id="urut" onchange="renderSaved()"><option value="">Terbaru</option><option value="power">Terkuat</option><option value="rarity">Terlangka</option><option value="name">Nama</option></select></div>`);
+
+  const detailAsli = lihatDetail;
+  lihatDetail = function (h) {
+    detailAsli(h);
+    if (!h || !getSaved().some(x => x.id === h.id)) return;
+    const id = esc(h.id), lv = h.level || 0;
+    $("modalBody").insertAdjacentHTML("beforeend", `<div class="btns">
+      <button class="act" onclick="favorit('${id}')">${h.fav ? "💔 Batal favorit" : "❤️ Favorit"}</button>
+      <button class="act" onclick="evolusi('${id}')" ${lv >= 3 ? "disabled" : ""}>🧬 ${lv >= 3 ? "Evolusi maksimal" : `Evolusi (${lv + 1} 🧬 + ${(lv + 1) * 50} 🪙)`}</button>
+      <button class="act" onclick="kirimHewan('${id}')">🔁 Trade</button></div>
+      <select class="field" style="margin-top:10px" onchange="pakaiSkin('${id}',this.value)">${am.skins.filter(k => SKINS[k]).map(k => `<option value="${k}" ${k === (h.skin || "none") ? "selected" : ""}>🎨 Skin: ${SKINS[k][0]}</option>`).join("")}</select>`);
+  };
+  function ubahHewan(id, fn) { const list = getSaved(), h = list.find(x => x.id === id); if (!h) return; fn(h); setSaved(list); lihatDetail(h); }
+  function favorit(id) { ubahHewan(id, h => h.fav = !h.fav); }
+
+  // ---------- Evolusi ----------
+  function evolusi(id) {
+    const h = getSaved().find(x => x.id === id), n = (h.level || 0) + 1;
+    if (am.items.essence < n || getCoins() < n * 50) return showToast(`Butuh ${n} Essence dan ${n * 50} koin`);
+    am.items.essence -= n; setCoins(getCoins() - n * 50);
+    ubahHewan(id, x => {
+      x.level = n; x.stats = x.stats || generateStats(x.kelangkaan);
+      Object.keys(x.stats).forEach(k => x.stats[k] = Math.round(x.stats[k] * 1.25));
+      if (x.kelangkaan < 99) x.kelangkaan = Math.min(99, x.kelangkaan + 5);
+    });
+    catat("evolve"); confetti(); showToast("🧬 Evolusi berhasil!");
+  }
+
+  // ---------- Skins ----------
+  const SKINS = { none: ["Polos", "🐾", {}], gold: ["Emas", "🥇", { coins: 300 }], fire: ["Api", "🔥", { coins: 500 }], ice: ["Es", "❄️", { coins: 500 }], galaxy: ["Galaksi", "🌌", { diamonds: 10 }], rainbow: ["Pelangi", "🌈", { diamonds: 20 }] };
+  function bayar(c) {
+    if (c.coins && getCoins() < c.coins || c.diamonds && getDiamonds() < c.diamonds) { showToast("Belum cukup " + (c.coins ? "koin" : "diamond")); return false; }
+    if (c.coins) setCoins(getCoins() - c.coins);
+    if (c.diamonds) setDiamonds(getDiamonds() - c.diamonds);
+    return true;
+  }
+  function beliSkin(k) { if (!am.skins.includes(k) && bayar(SKINS[k][2])) { am.skins.push(k); simpanData(); gambar(); showToast("🎨 Skin didapat. Pasang lewat detail hewan."); } }
+  function pakaiSkin(id, k) { ubahHewan(id, h => h.skin = k); }
+
+  // ---------- Arena & Boss ----------
+  const BOSS = [["Golem Batu", "🗿", 1, { coins: 150, diamonds: 2 }], ["Kraken", "🐙", 2, { coins: 250, diamonds: 3, essence: 2 }], ["Naga Api", "🐉", 3.2, { coins: 400, diamonds: 5, essence: 3 }],
+    ["Raja Bayangan", "👹", 4.8, { coins: 700, diamonds: 8, egg: 2 }], ["Dewa Kekacauan", "👾", 7, { coins: 1500, diamonds: 20, essence: 5 }]];
+  function tarung(me, enemy, onEnd) {
+    const hpOf = h => 100 + (h.stats.ketahanan || 0) * 0.8;
+    let my = hpOf(me), en = enemy.hp || hpOf(enemy), pot = "";
+    if ($("pakaiPotion")?.checked && am.items.potion > 0) { am.items.potion--; my *= 1.3; pot = "🧪 Potion dipakai"; simpanData(); }
+    const maxMy = my, maxEn = en, events = [], log = [`⚔️ ${me.nama} VS ${enemy.nama}`]; if (pot) log.push(pot);
+    const pukul = mine => {
+      const a = mine ? me : enemy, d = mine ? enemy : me, crit = Math.random() < 0.1 ? 1.7 : 1;
+      const dmg = Math.round(Math.max(3, a.stats.kekuatan * (0.7 + Math.random() * 0.6) - d.stats.ketahanan * 0.15) * crit);
+      if (mine) en -= dmg; else my -= dmg;
+      events.push([mine, dmg, mine ? en : my]); log.push(`${a.nama} ${crit > 1 ? "💥 KRITIS " : ""}-${dmg}`);
+    };
+    const duluan = me.stats.kecepatan >= enemy.stats.kecepatan;
+    for (let i = 0; i < 40 && my > 0 && en > 0; i++) { pukul(duluan); if (my > 0 && en > 0) pukul(!duluan); }
+    const won = en <= 0 && my > 0;
+    $("battleResult").textContent = ""; $("battleLog").textContent = "...";
+    playBattle(me, enemy, events, maxMy, maxEn, won, () => {
+      const pesan = onEnd(won);
+      $("battleResult").style.color = won ? "#00b894" : "#d63031"; $("battleResult").textContent = pesan;
+      $("battleLog").textContent = log.join("\n");
+      if (won) { confetti(); sfx([523, 659, 784, 1047]); } else sfx([330, 262, 196]);
+    });
+  }
+  function petarung() {
+    const me = getSaved().find(h => h.id === $("battleAnimal").value);
+    if (!me) { showToast("Simpan hewan dulu"); return null; }
+    me.stats = me.stats || generateStats(me.kelangkaan);
+    return me;
+  }
+  startBattle = function () {
+    if (battleBusy) return;
+    const me = petarung(); if (!me) return;
+    const d = DIFFICULTIES.find(x => x.id === Number($("battleDiff").value)) || DIFFICULTIES[0];
+    tarung(me, makeEnemy(d), won => {
+      const c = won ? Math.round(d.coins * (isVIP() ? 1.5 : 1)) : 2;
+      addCoins(c); catat("fight");
+      if (won) { catat("win"); if (Math.random() < 0.25) { am.items.essence++; simpanData(); return `🏆 Menang! +${c} 🪙 +1 🧬`; } }
+      return won ? `🏆 Menang! +${c} 🪙` : `💀 Kalah... +${c} 🪙`;
+    });
+  };
+  function lawanBoss() {
+    if (battleBusy) return;
+    const i = am.boss % BOSS.length, [nama, emoji, m, r] = BOSS[i];
+    if (!getSaved().length) return showToast("Simpan hewan dulu");
+    if (am.items.ticket < 1) return showToast("Butuh 🎟️ Tiket Boss (beli di Tas)");
+    bukaTab("arena");
+    const me = petarung(); if (!me) return;
+    am.items.ticket--; simpanData();
+    const enemy = { nama: "BOSS " + nama, emoji, hp: 350 * m * m, stats: { kekuatan: 28 * m, kecepatan: 30 * m, kecerdasan: 30 * m, kelucuan: 10, ketahanan: 45 * m } };
+    tarung(me, enemy, won => {
+      if (!won) return "💀 Boss masih terlalu kuat. Evolusikan hewanmu!";
+      am.boss++; hadiah(r); catat("boss"); return "👑 Boss kalah! " + teksHadiah(r);
+    });
+  }
+  $("btnFight").insertAdjacentHTML("afterend", `<label style="display:block;width:100%;text-align:center"><input type="checkbox" id="pakaiPotion"> Pakai 🧪 Potion</label>`);
+
+  // ---------- Egg, daily, item ----------
+  let retak = 0;
+  function ketukTelur() {
+    if (am.items.egg < 1) return showToast("Tidak punya telur");
+    retak++; sfx([200 + retak * 120]);
+    const e = $("telur"); e.classList.add("shaking"); setTimeout(() => e.classList.remove("shaking"), 400);
+    if (retak < 3) return;
+    retak = 0; am.items.egg--;
+    const r = Math.random(), k = r < 0.03 ? 96 : r < 0.15 ? 85 : r < 0.4 ? 70 : r < 0.7 ? 55 : 35;
+    const [nama, emoji] = acak(SHOP_BASE);
+    const h = buatHewan("Baby " + nama, emoji, k, "Egg", "Menetas dari Mystery Egg.");
+    catat("hatch"); tambahHewan(h); gambar(); confetti(); lihatDetail(h);
+  }
+  const DAILY = [{ coins: 50 }, { coins: 80, potion: 1 }, { coins: 100, essence: 1 }, { coins: 120, ticket: 1 }, { coins: 150, egg: 1 }, { coins: 200, essence: 2 }, { coins: 300, diamonds: 5, egg: 1 }];
+  const hariKe = () => am.daily.last === hari(-1) || am.daily.last === hari() ? am.daily.streak : 0;
+  function klaimDaily() {
+    if (am.daily.last === hari()) return;
+    const n = hariKe(), r = Object.assign({}, DAILY[n % 7]);
+    if (isVIP()) r.coins *= 2;
+    am.daily = { last: hari(), streak: n + 1 }; hadiah(r); confetti(); gambar(); showToast("🎁 " + teksHadiah(r));
+  }
+  function beliItem(k) { if (bayar(ITEM[k][3])) { am.items[k]++; simpanData(); gambar(); sfx([700, 900]); } }
+
+  // ---------- Achievement & Quest ----------
+  const ACH = [["mix", 10, "Peracik Pemula"], ["mix", 100, "Profesor Campur"], ["save", 10, "Kolektor"], ["save", 50, "Kebun Binatang"], ["win", 5, "Petarung"], ["win", 50, "Juara Arena"],
+    ["hatch", 1, "Telur Pertama"], ["hatch", 20, "Penetas Ulung"], ["evolve", 3, "Ahli Evolusi"], ["boss", 1, "Pemburu Boss"], ["boss", 5, "Penakluk Semua Boss"], ["trade", 3, "Pedagang"]];
+  const QUEST = [["mix", 10, "Campur 10 kali", { coins: 60 }], ["save", 2, "Simpan 2 hewan", { coins: 50, potion: 1 }], ["win", 3, "Menang 3 kali", { coins: 100, essence: 1 }], ["hatch", 1, "Tetaskan 1 telur", { coins: 40, ticket: 1 }]];
+  function klaimAch(i) { const [k, n] = ACH[i]; if (!am.ach[i] && (am.stats[k] || 0) >= n) { am.ach[i] = 1; hadiah({ coins: 100, diamonds: 2 }); gambar(); } }
+  function klaimQuest(i) { cekHari(); const [k, n, , r] = QUEST[i]; if (!am.quest.claimed[i] && (am.quest.prog[k] || 0) >= n) { am.quest.claimed[i] = 1; hadiah(r); gambar(); } }
+  const baris = (judul, sub, now, need, claimed, fn) => `<div class="row"><div style="flex:1"><strong>${judul}</strong><small>${sub}</small><div class="bar"><i style="width:${Math.min(100, now / need * 100)}%"></i></div></div><button class="act" onclick="${fn}" ${claimed || now < need ? "disabled" : ""}>${claimed ? "✅" : "Klaim"}</button></div>`;
+
+  // ---------- Trade ----------
+  const b64 = s => btoa(unescape(encodeURIComponent(s))), unb64 = s => decodeURIComponent(escape(atob(s)));
+  function kirimHewan(id) {
+    const h = getSaved().find(x => x.id === id);
+    if (!confirm(`Kirim ${h.nama}? Hewan ini akan hilang dari koleksimu.`)) return;
+    const salin = Object.assign({}, h, { id: uid("tr"), isAdmin: false, isOwner: false, isVIP: false }); delete salin.gambar;
+    const kode = "AMT1:" + b64(JSON.stringify(salin));
+    setSaved(getSaved().filter(x => x.id !== id)); catat("trade");
+    $("modalBody").innerHTML = `<h3>🔁 Kode Trade</h3><p>Berikan ke temanmu. Simpan baik-baik.</p><textarea class="field" rows="5" readonly onclick="this.select()">${kode}</textarea>`;
+  }
+  function terimaHewan() {
+    try {
+      const kode = $("kodeTrade").value.trim();
+      if (!kode.startsWith("AMT1:")) throw 0;
+      const h = bersih(JSON.parse(unb64(kode.slice(5))));
+      if (am.traded.includes(h.id)) return showToast("Kode sudah pernah dipakai");
+      Object.assign(h, { isAdmin: false, isOwner: false, isVIP: false });
+      am.traded.push(h.id); simpanData(); tambahHewan(h); catat("trade"); gambar(); showToast("🎉 Dapat " + h.nama);
+    } catch (e) { showToast("❌ Kode tidak valid"); }
+  }
+  const TAWARAN = [["Pak Budi", 35, ["Serigala", "🐺", 60]], ["Bu Sari", 55, ["Unicorn", "🦄", 80]], ["Kapten Rio", 75, ["Naga", "🐉", 92]]];
+  function tukarNPC(i) {
+    cekHari(); if (am.trade.done[i]) return;
+    const [who, min, [nama, emoji, k]] = TAWARAN[i];
+    const h = getSaved().filter(x => !x.fav && !x.isOwner && !x.isAdmin && x.kelangkaan >= min).sort((a, b) => a.kelangkaan - b.kelangkaan)[0];
+    if (!h) return showToast(`Butuh hewan (bukan favorit) dengan kelangkaan ${min}%+`);
+    if (!confirm(`Tukar ${h.nama} dengan ${nama}?`)) return;
+    am.trade.done[i] = 1; setSaved(getSaved().filter(x => x.id !== h.id));
+    tambahHewan(buatHewan(nama, emoji, k, who, "Hasil tukar dengan " + who + ".")); catat("trade"); gambar(); confetti();
+  }
+
+  // ---------- Simpan, muat, backup, ANML ----------
+  const KUNCI = ["amData", "hewanTersimpan", "playerCoins", "playerDiamonds", "appLang", "appTheme", "sfxOn", "musicVol"];
+  const potret = () => Object.fromEntries(KUNCI.map(k => [k, localStorage.getItem(k)]).filter(x => x[1] !== null));
+  function pulihkan(data) {
+    if (!data || typeof data !== "object" || !("amData" in data || "hewanTersimpan" in data)) throw new Error("format");
+    const d = Object.assign({}, data);
+    if (d.hewanTersimpan) d.hewanTersimpan = JSON.stringify(JSON.parse(d.hewanTersimpan).map(bersih).filter(Boolean));
+    if (d.amData) { // peran admin tidak ikut dipulihkan dari file
+      const x = JSON.parse(d.amData); x.role = am.role;
+      x.avatar = AVATAR.includes(x.avatar) ? x.avatar : "🧑"; x.skins = (x.skins || []).filter(k => SKINS[k]);
+      ["xp", "boss"].forEach(k => x[k] = Number(x[k]) || 0);
+      Object.keys(x.items || {}).forEach(k => x.items[k] = Number(x.items[k]) || 0);
+      Object.keys(x.stats || {}).forEach(k => x.stats[k] = Number(x.stats[k]) || 0);
+      if (x.daily) x.daily.streak = Number(x.daily.streak) || 0;
+      d.amData = JSON.stringify(x);
+    }
+    KUNCI.forEach(k => { if (typeof d[k] === "string") localStorage.setItem(k, d[k]); });
+    location.reload();
+  }
+  function simpanSlot(n) { if (writeJSON("amSlot" + n, { waktu: new Date().toLocaleString("id-ID"), data: potret() })) { gambar(); showToast("💾 Tersimpan di slot " + n); } }
+  function muatSlot(k) { const s = readJSON(k, null); if (s && confirm("Muat data ini? Progres sekarang akan diganti.")) pulihkan(s.data); }
+  function unduh(nama, isi) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([isi], { type: "application/json" }));
+    a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  const backup = () => unduh(`animal-mixer-backup-${hari()}.json`, JSON.stringify(potret()));
+  function restore(ev) {
+    const f = ev.target.files[0]; ev.target.value = ""; if (!f) return;
+    f.text().then(x => { if (confirm("Pulihkan backup? Progres sekarang akan diganti.")) pulihkan(JSON.parse(x)); }).catch(() => showToast("❌ File backup tidak valid"));
+  }
+  exportData = function () { if (!getSaved().length) return showToast(t("toastNoExport")); unduh(`koleksi-${hari()}.anml`, JSON.stringify(getSaved())); showToast(t("toastExport")); };
+  const imporAsli = prosesHewanImport;
+  prosesHewanImport = (data, map = {}) => {
+    if (!Array.isArray(data)) throw new Error("invalid");
+    imporAsli(data.map(x => { if (!x || typeof x !== "object") return null; const h = bersih(x); if (h && x.idGambar) h.idGambar = String(x.idGambar); return h; }).filter(Boolean), map);
+  };
+  $("btnImport").insertAdjacentHTML("afterend", `<button class="btn-import" onclick="exportData()">⬇️ Export .anml</button>`);
+
+  // ---------- Profil, peran, admin, developer ----------
+  const AVATAR = ["🧑", "👧", "👦", "🧙", "🥷", "🤖", "👽", "🦸"];
+  function ubahProfil() { am.nama = $("nama").value.trim().slice(0, 20) || "Trainer"; am.avatar = $("avatar").value; simpanData(); gambar(); }
+  function beliVIP() { if (!isVIP() && bayar({ diamonds: 50 })) { am.role = "vip"; simpanData(); gambar(); confetti(); } }
+  function masukKode() {
+    if ($("kode").value.trim() !== KODE_PANEL) return showToast("Kode salah");
+    am.role = "ao"; simpanData(); gambar(); showToast("Masuk sebagai Admin & Owner");
+  }
+  function keluarPeran() { am.role = ""; simpanData(); buka("profil"); }
+  const isAdm = () => am.role === "ao";
+  const namaPeran = () => am.role === "ao" ? "ADMIN & OWNER" : am.role.toUpperCase();
+  function beri(r) { if (isAdm()) { hadiah(r); showToast("Diberikan: " + teksHadiah(r)); gambar(); } }
+  function buatCustom() {
+    if (!isAdm()) return;
+    const nama = $("cNama").value.trim(); if (!nama) return showToast("Isi nama dulu");
+    const h = buatHewan(nama.slice(0, 30), $("cEmoji").value.trim().slice(0, 8) || "🐾", Math.min(1e12, Math.max(1, Number($("cRarity").value) || 50)), "Admin", "Hewan buatan Admin & Owner.");
+    h.isOwner = true; tambahHewan(h); showToast("✨ " + h.nama + " dibuat");
+  }
+  function semuaSkin() { if (!isAdm()) return; am.skins = Object.keys(SKINS); simpanData(); showToast("Semua skin terbuka"); }
+  function resetHarian() { if (!isAdm()) return; am.daily.last = ""; am.quest.day = ""; am.trade.day = ""; simpanData(); showToast("Daily, quest, trade direset"); }
+  function resetGame() { if (isAdm() && confirm("Hapus SEMUA progres?")) { [...KUNCI, "amHybrid", "amAuto"].forEach(k => localStorage.removeItem(k)); location.reload(); } }
+
+  // ---------- Suara, musik, efek ----------
+  sfx = function (notes, step = 0.09, vol = am.sfxVol) {
+    if (!sfxOn || vol <= 0) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume();
+      notes.forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain(), at = audioCtx.currentTime + i * step;
+        o.type = "triangle"; o.frequency.value = f;
+        g.gain.setValueAtTime(vol * 0.25, at); g.gain.exponentialRampToValueAtTime(0.001, at + step * 1.6);
+        o.connect(g).connect(audioCtx.destination); o.start(at); o.stop(at + step * 1.7);
+      });
+    } catch (e) {}
+  };
+  let nada = 0;
+  setInterval(() => { // musik bawaan, jalan tanpa internet
+    if (!am.bgm || document.hidden || !audioCtx) return;
+    sfx([[262, 330, 392, 523, 440, 349, 392, 294][nada++ % 8]], 0.3, am.sfxVol * 0.4);
+  }, 420);
+  function aturSuara(k, v) { am[k] = v; simpanData(); if (k === "fx") document.body.classList.toggle("no-fx", !v); if (k === "bgm" && v) sfx([523]); }
+  const temaAsli = gantiTema;
+  gantiTema = v => { temaAsli(v); document.body.classList.toggle("no-fx", !am.fx); };
+  $("settingsHint").insertAdjacentHTML("beforebegin", `<div class="settings-group" style="margin-top:12px">
+    <label><input type="checkbox" ${am.bgm ? "checked" : ""} onchange="aturSuara('bgm',this.checked)"> 🎵 Musik bawaan</label>
+    <label>🔊 Volume efek <input type="range" min="0" max="1" step="0.1" value="${Number(am.sfxVol)}" onchange="aturSuara('sfxVol',Number(this.value))"></label>
+    <label><input type="checkbox" ${am.fx ? "checked" : ""} onchange="aturSuara('fx',this.checked)"> ✨ Efek visual</label></div>`);
+
+  // ---------- Halaman menu ----------
+  const MENU = { dex: ["📖", "Ensiklopedia"], egg: ["🥚", "Mystery Egg"], daily: ["🎁", "Hadiah Harian"], quest: ["📜", "Quest"], ach: ["🏅", "Achievement"], tas: ["🎒", "Tas"], boss: ["👹", "Boss"], skin: ["🎨", "Skin"],
+    trade: ["🔁", "Trading"], rank: ["🏆", "Leaderboard"], data: ["💾", "Simpan & Backup"], profil: ["👤", "Profil & Stat"], admin: ["👑", "Admin & Owner"], dev: ["🛠️", "Developer"] };
+  const HAL = {
+    dex() {
+      const pasangan = Object.keys(am.dex);
+      return `<p style="text-align:center">Kombinasi ditemukan: <b>${pasangan.length}/190</b></p><h4>Hewan dasar (ketuk)</h4><div class="grid">${hewan.map((h, i) => `<button class="tile" onclick="infoHewan(${i})"><b>${h.emoji}</b>${h.nama}<br>${pasangan.filter(p => p.split("+").includes(h.nama)).length}/19</button>`).join("")}</div>
+      <h4>🔮 Hewan rahasia ${Object.keys(am.secrets).length}/${SECRETS.length}</h4><div class="grid">${SECRETS.map(s => am.secrets[s.nama] ? `<div class="tile"><b>${s.emoji}</b>${s.nama}</div>` : `<div class="tile locked"><b>❓</b>${s.hint}</div>`).join("")}</div>`;
+    },
+    egg: () => `<div style="text-align:center"><p>Punya ${am.items.egg} telur. Ketuk 3 kali untuk menetaskan.</p><button class="egg" id="telur" onclick="ketukTelur()">🥚</button><button class="act" onclick="beliItem('egg')">Beli telur · 100 🪙</button></div>`,
+    daily: () => `<p style="text-align:center">Runtunan: <b>${hariKe()} hari</b>${isVIP() ? " · VIP koin 2x" : ""}</p><div class="grid">${DAILY.map((r, i) => `<div class="tile ${i < hariKe() % 7 ? "locked" : ""}"><b>🎁</b>Hari ${i + 1}<br>${teksHadiah(r)}</div>`).join("")}</div><div class="btns"><button class="act" onclick="klaimDaily()" ${am.daily.last === hari() ? "disabled" : ""}>${am.daily.last === hari() ? "Sudah diklaim, kembali besok" : "Klaim hadiah"}</button></div>`,
+    quest: () => (cekHari(), QUEST.map(([k, n, j, r], i) => baris(j, `${Math.min(n, am.quest.prog[k] || 0)}/${n} · ${teksHadiah(r)}`, am.quest.prog[k] || 0, n, am.quest.claimed[i], `klaimQuest(${i})`)).join("")),
+    ach: () => ACH.map(([k, n, j], i) => baris("🏅 " + j, `${Math.min(n, am.stats[k] || 0)}/${n} · 100 🪙 + 2 💎`, am.stats[k] || 0, n, am.ach[i], `klaimAch(${i})`)).join(""),
+    tas: () => Object.entries(ITEM).map(([k, [e, n, d, c]]) => `<div class="row"><div><strong>${e} ${n} ×${am.items[k]}</strong><small>${d}</small></div><button class="act" onclick="beliItem('${k}')">+1 · ${c.coins} 🪙</button></div>`).join(""),
+    boss: () => `<p style="text-align:center">Tiket: ${am.items.ticket} 🎟️. Hewan yang dipakai adalah pilihan di Arena.</p>${BOSS.map(([n, e, m, r], i) => { const now = am.boss % BOSS.length; return `<div class="row" style="${i === now ? "border-color:#d63031" : "opacity:.55"}"><div><strong>${e} ${n}</strong><small>${teksHadiah(r)}</small></div>${i === now ? `<button class="act red" onclick="lawanBoss()">Lawan</button>` : i < now ? "✅" : "🔒"}</div>`; }).join("")}`,
+    skin: () => `<div class="grid">${Object.entries(SKINS).map(([k, [n, e, c]]) => `<button class="tile skin-${k}" onclick="beliSkin('${k}')"><b>${e}</b>${n}<br>${am.skins.includes(k) ? "✅ Dimiliki" : teksHadiah(c)}</button>`).join("")}</div><p style="text-align:center;margin-top:10px">Pasang skin lewat detail hewan di Koleksi.</p>`,
+    trade: () => `<h4>Pedagang hari ini</h4>${TAWARAN.map(([w, min, [n, e]], i) => `<div class="row"><div><strong>${w}: ${e} ${n}</strong><small>Minta hewan ${min}%+</small></div><button class="act" onclick="tukarNPC(${i})" ${am.trade.day === hari() && am.trade.done[i] ? "disabled" : ""}>Tukar</button></div>`).join("")}
+      <h4>Trade dengan teman</h4><p>Kirim: buka detail hewan lalu ketuk Trade.</p><textarea class="field" id="kodeTrade" rows="3" placeholder="Tempel kode dari teman di sini"></textarea><button class="act" onclick="terimaHewan()">Terima hewan</button>`,
+    rank() {
+      const me = { n: am.avatar + " " + am.nama + " (kamu)", s: am.xp, me: true };
+      const all = [["🥷 Rara", 5000], ["🧙 Dimas", 2500], ["🤖 Bot-9", 1200], ["👧 Putri", 600], ["👦 Agus", 250], ["👽 Zorg", 80]].map(([n, s]) => ({ n, s })).concat(me).sort((a, b) => b.s - a.s);
+      const top = getSaved().sort((a, b) => power(b) - power(a)).slice(0, 5);
+      return `<h4>Peringkat trainer (XP)</h4>${all.map((x, i) => `<div class="row" style="${x.me ? "border-color:#6c5ce7" : ""}"><span>#${i + 1} ${esc(x.n)}</span><b>${x.s}</b></div>`).join("")}<p><small>Peringkat lokal. Lawan selain kamu adalah bot.</small></p>
+        <h4>Hewan terkuatmu</h4>${top.map((h, i) => `<div class="row"><span>#${i + 1} ${esc(h.emoji)} ${esc(h.nama)}</span><b>${power(h)}</b></div>`).join("") || "Belum ada."}`;
+    },
+    data() {
+      const slot = [1, 2, 3].map(n => { const s = readJSON("amSlot" + n, null); return `<div class="row"><div><strong>Slot ${n}</strong><small>${s ? esc(s.waktu) : "Kosong"}</small></div><span><button class="act" onclick="simpanSlot(${n})">Simpan</button> <button class="act" onclick="muatSlot('amSlot${n}')" ${s ? "" : "disabled"}>Muat</button></span></div>`; }).join("");
+      const a = readJSON("amAuto", null);
+      return `<p style="text-align:center">✅ Auto save aktif. Progres tersimpan otomatis.</p>${slot}<div class="row"><div><strong>Cadangan otomatis</strong><small>${a ? esc(a.waktu) : "Belum ada"}</small></div><button class="act" onclick="muatSlot('amAuto')" ${a ? "" : "disabled"}>Muat</button></div>
+        <h4>Backup ke file</h4><div class="btns"><button class="act" onclick="backup()">⬇️ Backup semua</button><button class="act" onclick="$('fRestore').click()">⬆️ Restore</button><input type="file" id="fRestore" accept=".json" hidden onchange="restore(event)"></div>
+        <h4>Koleksi ANML</h4><div class="btns"><button class="act" onclick="exportData()">⬇️ Export .anml</button><button class="act" onclick="$('fileImport').click()">⬆️ Import .anml</button></div>`;
+    },
+    profil() {
+      const s = am.stats, list = getSaved();
+      const stat = [["Total campur", s.mix], ["Hewan disimpan", s.save], ["Koleksi sekarang", list.length], ["Pertarungan", s.fight], ["Menang", s.win], ["Win rate", s.fight ? Math.round((s.win || 0) / s.fight * 100) + "%" : "-"], ["Boss dikalahkan", s.boss], ["Telur menetas", s.hatch], ["Evolusi", s.evolve], ["Trade", s.trade]];
+      return `<div style="text-align:center;font-size:3rem">${am.avatar}</div><h3>${esc(am.nama)} · Lv ${levelOf()} ${am.role ? "· " + namaPeran() : ""}</h3><div class="bar"><i style="width:${am.xp % 100}%"></i></div>
+        <h4>Ubah profil</h4><input class="field" id="nama" maxlength="20" value="${esc(am.nama)}"><select class="field" id="avatar">${AVATAR.map(a => `<option ${a === am.avatar ? "selected" : ""}>${a}</option>`).join("")}</select><button class="act" onclick="ubahProfil()">Simpan profil</button>
+        <h4>📊 Statistik</h4>${stat.map(([n, v]) => `<div class="row"><span>${n}</span><b>${v || 0}</b></div>`).join("")}
+        <h4>💎 VIP</h4><p>Koin menang +50% dan koin harian 2x.</p><button class="act" onclick="beliVIP()" ${isVIP() ? "disabled" : ""}>${isVIP() ? "VIP aktif" : "Beli VIP · 50 💎"}</button>
+        <h4>🔑 Admin & Owner</h4>${isAdm() ? `<button class="act red" onclick="keluarPeran()">Keluar dari mode Admin & Owner</button>` : `<input class="field" id="kode" type="password" placeholder="Kode"><button class="act" onclick="masukKode()">Masuk</button>`}`;
+    },
+    admin: () => !isAdm() ? `<p style="text-align:center">🔒 Masukkan kode Admin & Owner di Profil.</p>` : `<div class="btns"><button class="act" onclick="beri({coins:1000})">+1000 🪙</button><button class="act" onclick="beri({diamonds:50})">+50 💎</button><button class="act" onclick="beri({essence:10,potion:10,egg:10,ticket:10})">+10 semua item</button><button class="act" onclick="semuaSkin()">Buka semua skin</button></div>
+      <h4>Buat hewan custom (👑 OWNER)</h4><input class="field" id="cNama" placeholder="Nama"><input class="field" id="cEmoji" placeholder="Emoji"><input class="field" id="cRarity" type="number" placeholder="Kelangkaan, misal 99"><button class="act" onclick="buatCustom()">Buat</button>`,
+    dev() {
+      if (!isAdm()) return `<p style="text-align:center">🔒 Khusus Admin & Owner.</p>`;
+      const kb = Math.round(Object.keys(localStorage).reduce((a, k) => a + localStorage.getItem(k).length, 0) / 1024);
+      return `<div class="row"><span>Penyimpanan</span><b>${kb} KB</b></div><div class="row"><span>Layar</span><b>${innerWidth}×${innerHeight}</b></div><div class="row"><span>Offline cache</span><b>${navigator.serviceWorker?.controller ? "aktif" : "tidak aktif"}</b></div>
+        <div class="btns"><button class="act" onclick="confetti()">Tes confetti</button><button class="act" onclick="sfx([262,330,392,523])">Tes suara</button><button class="act" onclick="resetHarian()">Reset harian</button><button class="act red" onclick="resetGame()">Reset game</button></div>`;
+    }
+  };
+  function infoHewan(i) {
+    const h = hewan[i];
+    $("modalBody").innerHTML = `<div class="modal-emoji">${h.emoji}</div><div class="modal-nama">${h.nama}</div><div class="modal-desc">Sifat: ${h.sifat}.<br>Tingkat dasar: ${h.rarity}/10</div>`;
+    $("modalOverlay").classList.add("show");
+  }
+  let halaman = "";
+  function buka(p) { halaman = p; retak = 0; gambar(); window.scrollTo(0, 0); }
+  function gambar() {
+    $("panel").innerHTML = halaman && HAL[halaman]
+      ? `<button class="act" onclick="buka('')">← Menu</button><h3>${MENU[halaman].join(" ")}</h3>${HAL[halaman]()}`
+      : `<h3>${am.avatar} ${esc(am.nama)} · Lv ${levelOf()}</h3><div class="grid">${Object.entries(MENU).map(([k, [e, n]]) => `<button class="tile" onclick="buka('${k}')"><b>${e}</b>${n}</button>`).join("")}</div>`;
+  }
+  document.querySelector(".tabbar").insertAdjacentHTML("beforebegin", `<div class="panel" id="panel" data-page="menu"></div>`);
+  document.querySelector(".tabbar").insertAdjacentHTML("beforeend", `<button type="button" data-tab="menu"><b>☰</b><span></span></button>`);
+  Object.values(TAB_NAMES).forEach(a => a.push("Menu"));
+  document.querySelector('[data-tab="menu"]').addEventListener("click", () => { sfx([700], 0.05); bukaTab("menu"); buka(""); });
+  labelTabs();
+
+  // ---------- Auto save & offline ----------
+  function autoSave() { try { localStorage.setItem("amAuto", JSON.stringify({ waktu: new Date().toLocaleString("id-ID"), data: potret() })); } catch (e) {} }
+  setInterval(autoSave, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) { simpanData(); autoSave(); } });
+  if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  // ---------- Mulai ----------
+  if (am.role === "admin" || am.role === "owner") am.role = "";
+  writeJSON("hewanTersimpan", getSaved().map(bersih).filter(Boolean));
+  document.body.classList.toggle("no-fx", !am.fx);
+  cekHari(); simpanData(); renderSaved();
+  const lama = readJSON("amHybrid", null);
+  if (lama) currentHybrid = bersih(lama) || currentHybrid;
+  if (lama && currentHybrid) {
+    const c = document.querySelector(".animal-card.hybrid");
+    c.querySelector(".emoji").textContent = currentHybrid.emoji; c.querySelector(".name").textContent = currentHybrid.nama;
+    $("hasil").innerHTML = `<h2>✨ ${esc(currentHybrid.nama)} ✨</h2><p>${esc(currentHybrid.deskripsi)}</p>`;
+  }
+  </script>
+  <style>
+    #gerbang { position:fixed; inset:0; z-index:3000; display:flex; overflow-y:auto; padding:20px; background:linear-gradient(160deg,#1e1b4b,#6d28d9 60%,#ff6b6b); }
+    #gerbang form { margin:auto; width:100%; max-width:360px; background:#fff; color:#2d3436; border-radius:24px; padding:24px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.35); }
+    #gerbang h2 { margin-bottom:6px; }
+    #gerbang p { margin:0 0 14px; font-size:.9rem; color:#636e72; }
+    #gerbang .act { width:100%; padding:12px; margin-top:6px; }
+    #gerbang .link { background:none; border:none; color:#6c5ce7; font-weight:600; cursor:pointer; margin-top:14px; }
+    #lgSalah { color:#d63031; min-height:1.2em; margin:8px 0 0; }
+    .toast { z-index:3100; }
+  </style>
+  <script>
+  // ================== LOGIN & REGISTER (akun tersimpan di perangkat ini) ==================
+  const DATA_AKUN = [...KUNCI, "amHybrid", "amAuto", "amSlot1", "amSlot2", "amSlot3"];
+  const semuaAkun = () => readJSON("amAkun", {});
+  const kunciNama = n => "u:" + n.trim().toLowerCase();
+
+  function sha256(teks) {
+    const bytes = [...new TextEncoder().encode(teks)], bit = bytes.length * 8;
+    bytes.push(128); while (bytes.length % 64 !== 56) bytes.push(0);
+    for (let i = 7; i >= 0; i--) bytes.push(Math.floor(bit / 2 ** (8 * i)) & 255);
+    const K = [], H = [], putar = (x, n) => (x >>> n) | (x << (32 - n)), pecahan = x => ((x % 1) * 2 ** 32) | 0;
+    for (let n = 2; K.length < 64; n++) {
+      let prima = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { prima = false; break; }
+      if (prima) { if (H.length < 8) H.push(pecahan(Math.sqrt(n))); K.push(pecahan(Math.cbrt(n))); }
+    }
+    for (let o = 0; o < bytes.length; o += 64) {
+      const w = []; let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        w[i] = i < 16 ? (bytes[o+4*i] << 24) | (bytes[o+4*i+1] << 16) | (bytes[o+4*i+2] << 8) | bytes[o+4*i+3]
+          : (w[i-16] + (putar(w[i-15],7) ^ putar(w[i-15],18) ^ (w[i-15] >>> 3)) + w[i-7] + (putar(w[i-2],17) ^ putar(w[i-2],19) ^ (w[i-2] >>> 10))) | 0;
+        const t1 = (h + (putar(e,6) ^ putar(e,11) ^ putar(e,25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;
+        const t2 = ((putar(a,2) ^ putar(a,13) ^ putar(a,22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      [a, b, c, d, e, f, g, h].forEach((v, i) => H[i] = (H[i] + v) | 0);
+    }
+    return H.map(v => (v >>> 0).toString(16).padStart(8, "0")).join("");
+  }
+
+  // Setelah ganti akun, jangan ada lagi yang menulis data lama sebelum halaman dimuat ulang
+  function bekukan() { simpanData = () => {}; autoSave = () => {}; }
+  function muatAkun(data) {
+    bekukan();
+    DATA_AKUN.forEach(k => localStorage.removeItem(k));
+    Object.entries(data).forEach(([k, v]) => { if (DATA_AKUN.includes(k)) localStorage.setItem(k, v); });
+  }
+  function logout() {
+    const akun = semuaAkun(), u = akun[localStorage.getItem("amSesi")];
+    if (!u || !confirm("Keluar dari akun " + u.nama + "?")) return;
+    simpanData();
+    u.data = Object.fromEntries(DATA_AKUN.map(k => [k, localStorage.getItem(k)]).filter(x => x[1] !== null));
+    // hapus dulu data aktif agar ruang penyimpanan tidak terpakai dua kali
+    bekukan(); DATA_AKUN.forEach(k => localStorage.removeItem(k));
+    if (!writeJSON("amAkun", akun)) { Object.entries(u.data).forEach(([k, v]) => localStorage.setItem(k, v)); return; }
+    localStorage.removeItem("amSesi"); location.reload();
+  }
+
+  let emailBaru = "";
+  function layar(mode, salah = "") {
+    const f = document.querySelector("#gerbang form");
+    const isi = {
+      masuk: `<h2>🐾 Masuk</h2><p>Masukkan nama dan password.</p><input class="field" id="lgNama" placeholder="Nama" autocomplete="username" maxlength="20" required><input class="field" id="lgPass" type="password" placeholder="Password" autocomplete="current-password" required><button class="act">Masuk</button>`,
+      email: `<h2>📧 Daftar (1/2)</h2><p>Masukkan email kamu.</p><input class="field" id="lgEmail" type="email" placeholder="nama@email.com" autocomplete="email" required><button class="act">Lanjut</button>`,
+      akun: `<h2>👤 Daftar (2/2)</h2><p>Buat nama dan password. Ingat baik-baik, password tidak bisa dipulihkan.</p><input class="field" id="lgNama" placeholder="Nama" autocomplete="username" maxlength="20" required><input class="field" id="lgPass" type="password" placeholder="Password (min. 6 karakter)" autocomplete="new-password" minlength="6" required><button class="act">Buat akun</button>`
+    };
+    f.dataset.mode = mode;
+    f.innerHTML = isi[mode] + `<p id="lgSalah" role="alert">${salah}</p><button type="button" class="link" onclick="layar('${mode === "masuk" ? "email" : "masuk"}')">${mode === "masuk" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk"}</button>`;
+  }
+  function kirimForm(ev) {
+    ev.preventDefault();
+    const mode = ev.target.dataset.mode, akun = semuaAkun(), salah = m => $("lgSalah").textContent = m;
+    if (mode === "email") {
+      const email = $("lgEmail").value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return salah("Format email belum benar.");
+      if (Object.values(akun).some(u => u.email === email)) return salah("Email ini sudah terdaftar.");
+      emailBaru = email; return layar("akun");
+    }
+    const nama = $("lgNama").value.trim(), pass = $("lgPass").value, key = kunciNama(nama);
+    if (mode === "akun") {
+      if (nama.length < 3) return salah("Nama minimal 3 karakter.");
+      if (akun[key]) return salah("Nama sudah dipakai.");
+      if (pass.length < 6) return salah("Password minimal 6 karakter.");
+      const pertama = !Object.keys(akun).length, garam = uid("g");
+      akun[key] = { nama, email: emailBaru, garam, hash: sha256(garam + pass) };
+      if (!writeJSON("amAkun", akun)) return salah("Penyimpanan penuh.");
+      if (pertama) { am.nama = nama; simpanData(); bekukan(); } // akun pertama mewarisi progres lama
+      else muatAkun({ amData: JSON.stringify(Object.assign({}, BARU, { nama })) });
+    } else {
+      const u = akun[key];
+      if (!u || u.hash !== sha256(u.garam + pass)) return salah("Nama atau password salah.");
+      muatAkun(u.data || {});
+      delete u.data; writeJSON("amAkun", akun);
+    }
+    localStorage.setItem("amSesi", key); location.reload();
+  }
+
+  const profilAsli = HAL.profil;
+  HAL.profil = () => {
+    const u = semuaAkun()[localStorage.getItem("amSesi")] || {};
+    return profilAsli().replace('id="nama" maxlength="20"', 'id="nama" maxlength="20" readonly') +
+      `<h4>🔐 Akun</h4><p>${esc(u.email)}</p><button class="act red" onclick="logout()">Logout</button>`;
+  };
+
+  if (!semuaAkun()[localStorage.getItem("amSesi")]) {
+    [...document.body.children].forEach(el => { if (el.id !== "toast") el.inert = true; });
+    document.body.insertAdjacentHTML("beforeend", `<div id="gerbang"><form novalidate onsubmit="kirimForm(event)"></form></div>`);
+    document.body.style.overflow = "hidden";
+    layar(Object.keys(semuaAkun()).length ? "masuk" : "email");
+  }
+  </script>
+</body>
+</html>
