@@ -1621,7 +1621,7 @@
     campurAsli();
     const h = currentHybrid;
     am.dex[[h.hewan1, h.hewan2].sort().join("+")] = 1;
-    const s = SECRETS.find(x => [x.a, x.b].sort().join() === [h.hewan1, h.hewan2].sort().join()) || (Math.random() < 0.02 ? acak(SECRETS) : null);
+    const s = SECRETS.find(x => [x.a, x.b].sort().join() === [h.hewan1, h.hewan2].sort().join()) || (Math.random() < 0.02 + (am.luck || 0) * 0.001 ? acak(SECRETS) : null);
     if (s) {
       Object.assign(h, { nama: s.nama, emoji: s.emoji, kelangkaan: 96, stats: generateStats(100), deskripsi: "Hewan rahasia! " + s.hint + "." });
       am.secrets[s.nama] = 1;
@@ -1761,7 +1761,7 @@
     const e = $("telur"); e.classList.add("shaking"); setTimeout(() => e.classList.remove("shaking"), 400);
     if (retak < 3) return;
     retak = 0; am.items.egg--;
-    const r = Math.random(), k = r < 0.03 ? 96 : r < 0.15 ? 85 : r < 0.4 ? 70 : r < 0.7 ? 55 : 35;
+    const r = Math.random(), k = naikLuck(r < 0.03 ? 96 : r < 0.15 ? 85 : r < 0.4 ? 70 : r < 0.7 ? 55 : 35);
     const [nama, emoji] = acak(SHOP_BASE);
     const h = buatHewan("Baby " + nama, emoji, k, "Egg", "Menetas dari Mystery Egg.");
     catat("hatch"); tambahHewan(h); gambar(); confetti(); lihatDetail(h);
@@ -2460,6 +2460,45 @@
     $("langit").innerHTML = html;
   }
   langit(); setInterval(langit, 6e5);
+  </script>
+  <script>
+  // ================== RANKED & LUCK ==================
+  const RANK = [["🪵","Kayu"],["🪨","Batu"],["🥉","Perunggu"],["⚙️","Besi"],["🥈","Perak"],["🥇","Emas"],["💠","Platinum"],["💚","Zamrud"],["💎","Berlian"],["🔮","Master"],["🦅","Grandmaster"],["🔥","Epik"],["🐉","Legenda"],["🌌","Mitos"],["👑","Dewa Hewan"]];
+  am.rp = angka(am.rp, 0, 99999); am.rankMax = Math.floor(angka(am.rankMax, 0, 14)); am.beruntun = angka(am.beruntun, 0, 9999); am.luck = Math.floor(angka(am.luck, 0, 50));
+  const rankKe = () => Math.min(14, Math.floor(am.rp / 100));
+  function mainRanked() {
+    if (battleBusy) return; const h = petarungPilih(); if (!h) return;
+    const r = rankKe(), musuh = lawan("Rival " + RANK[r][1], RANK[r][0], 0.6 + r * 0.25);
+    tarung(h, musuh, won => {
+      catat("fight");
+      if (!won) { const turun = Math.min(am.rp, 12); am.rp -= turun; am.beruntun = 0; return `💀 Kalah · -${turun} RP`; }
+      catat("win"); am.beruntun++;
+      const naik = 25 + (am.beruntun >= 3 ? 10 : 0); am.rp += naik;
+      let pesan = `🏆 Menang! +${naik} RP · +${upah(10 + r * 5)} 🪙`;
+      const baru = rankKe();
+      if (baru > am.rankMax) { am.rankMax = baru; const g = { coins: 100 * baru, diamonds: 2 * baru }; hadiah(g); pesan = `🎖️ NAIK RANK: ${RANK[baru][0]} ${RANK[baru][1]}! ${teksHadiah(g)}`; }
+      return pesan;
+    });
+  }
+  const hargaLuck = () => am.luck < 5 ? 10 : Math.ceil(10 * Math.pow(1.2, am.luck - 4));
+  const peluangLuck = () => Math.min(75, am.luck * 1.5);
+  function naikLuck(k) { return typeof k === "number" && k > 0 && k < 99 && Math.random() * 100 < peluangLuck() ? Math.min(99, k + 10 + Math.floor(Math.random() * 21)) : k; }
+  const kelangkaanAsli = hitungKelangkaan;
+  hitungKelangkaan = (a, b) => naikLuck(kelangkaanAsli(a, b));
+  function beliLuck() {
+    if (am.luck >= 50) return;
+    if (!bayar({ diamonds: hargaLuck() })) return;
+    am.luck++; simpanData(); gambar(); confetti(); sfx([660, 880, 1320]); showToast("🍀 Luck naik ke " + am.luck);
+  }
+  HAL.ranked = () => {
+    const r = rankKe(), maks = r === 14;
+    return `<div style="text-align:center;font-size:4rem">${RANK[r][0]}</div><h3>${RANK[r][1]}</h3><p style="text-align:center">${am.rp} RP · menang beruntun ${am.beruntun}</p><div class="bar"><i style="width:${maks ? 100 : am.rp % 100}%"></i></div><p style="text-align:center"><small>${maks ? "Rank tertinggi!" : `${100 - am.rp % 100} RP lagi ke ${RANK[r + 1][1]}`}</small></p>
+      ${getSaved().length ? `${pilihMode()}<div class="btns"><button class="act" onclick="mainRanked()">⚔️ Main Ranked</button></div>` : butuhHewan}<p><small>Menang +25 RP (+10 kalau menang 3x beruntun). Kalah -12 RP. Lawannya komputer.</small></p>
+      <h4>15 Rank</h4>${RANK.map(([e, n], i) => `<div class="row" style="${i === r ? "border-color:#6c5ce7" : i > am.rankMax ? "opacity:.5" : ""}"><span>${e} ${i + 1}. ${n}</span><small>${i * 100} RP${i ? ` · ${100 * i} 🪙 ${2 * i} 💎` : ""}</small></div>`).join("")}`;
+  };
+  HAL.luck = () => `<div style="text-align:center;font-size:4rem">🍀</div><h3>Luck ${am.luck}/50</h3><p style="text-align:center">Peluang <b>${peluangLuck()}%</b> kelangkaan naik +10 sampai +30 saat mencampur atau menetaskan telur.<br>Peluang hewan rahasia juga naik.</p><div class="bar"><i style="width:${am.luck * 2}%"></i></div><div class="btns"><button class="act" onclick="beliLuck()" ${am.luck >= 50 ? "disabled" : ""}>${am.luck >= 50 ? "Luck maksimal" : `Tambah Luck · ${hargaLuck()} 💎`}</button></div><p style="text-align:center"><small>5 level pertama 10 💎, lalu makin mahal.</small></p>`;
+  MENU.ranked = ["🎖️", "Ranked"]; MENU.luck = ["🍀", "Luck"];
+  GRUP[1][1].unshift("ranked"); GRUP[2][1].unshift("luck");
   </script>
   <style>
     #gerbang { position:fixed; inset:0; z-index:3000; display:flex; overflow-y:auto; padding:20px; background:linear-gradient(160deg,#1e1b4b,#6d28d9 60%,#ff6b6b); }
