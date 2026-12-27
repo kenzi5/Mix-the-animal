@@ -1542,8 +1542,7 @@
   <script>
   // ================== 30 FITUR ANIMAL MIXER ==================
   // Ganti kode ini kalau game dibagikan. Catatan: kode tetap bisa dibaca lewat "view source".
-  const KODE_PANEL = "9b_783_ao_76_admin_panel_&_owner_panel"; // satu kode untuk Admin & Owner
-  const $ = id => document.getElementById(id);
+    const $ = id => document.getElementById(id);
   const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch (e) { return d; } };
   const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { showToast("⚠️ Penyimpanan penuh"); return false; } };
   const getSaved = () => readJSON("hewanTersimpan", []);
@@ -1859,7 +1858,7 @@
   function ubahProfil() { am.nama = $("nama").value.trim().slice(0, 20) || "Trainer"; am.avatar = $("avatar").value; simpanData(); gambar(); }
   function beliVIP() { if (!isVIP() && bayar({ diamonds: 50 })) { am.role = "vip"; simpanData(); gambar(); confetti(); } }
   function masukKode() {
-    if ($("kode").value.trim() !== KODE_PANEL) return showToast("Kode salah");
+    return showToast("Kode salah");
     am.role = "ao"; simpanData(); gambar(); showToast("Masuk sebagai Admin & Owner");
   }
   function keluarPeran() { am.role = ""; simpanData(); buka("profil"); }
@@ -1988,6 +1987,371 @@
     c.querySelector(".emoji").textContent = currentHybrid.emoji; c.querySelector(".name").textContent = currentHybrid.nama;
     $("hasil").innerHTML = `<h2>✨ ${esc(currentHybrid.nama)} ✨</h2><p>${esc(currentHybrid.deskripsi)}</p>`;
   }
+  </script>
+  <style>
+    .scene { position:relative; border-radius:18px; min-height:150px; padding:12px; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:center; gap:8px; font-size:2rem; color:#fff; }
+    body.malam { filter:saturate(.85) brightness(.9); }
+    .chip { display:inline-block; padding:3px 10px; border-radius:20px; background:rgba(128,128,128,.18); font-size:.8rem; margin:2px; }
+    .pet { font-size:5rem; background:none; border:none; cursor:pointer; display:block; margin:0 auto; }
+    .pet:active { transform:scale(1.25) rotate(-6deg); }
+    table.banding { width:100%; border-collapse:collapse; text-align:center; } table.banding td { padding:6px; border-bottom:1px solid rgba(128,128,128,.25); }
+    .menang { color:#00b894; font-weight:700; }
+  </style>
+  <script>
+  // ================== UPDATE 2.0 ==================
+  const HASH_PANEL = "46075089d6cac04b5f0171e4239185b8945e1c413270fdd1e093aa2ccc97a7bb";
+  const acakId = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+  const angka = (v, d = 0, max = 1e12) => Number.isFinite(Number(v)) ? Math.min(max, Math.max(0, Number(v))) : d;
+  const objek = v => v && typeof v === "object" && !Array.isArray(v) ? v : {};
+  const daftar = v => Array.isArray(v) ? v : [];
+  function rapikan() {
+    ["pet", "bahan", "skill", "deco", "kebun", "klaim", "koleksiNama", "musim", "rekor", "kode", "harian"].forEach(k => am[k] = Object.assign({}, objek(am[k])));
+    Object.values(am.pet).forEach(p => { ["kenyang", "senang", "akrab", "t", "elus"].forEach(k => p[k] = angka(p[k], 0, 1e14)); p.note = String(p.note || "").slice(0, 300); });
+    ["kayu", "batu", "air", "gandum", "wortel", "beri", "t"].forEach(k => am.bahan[k] = angka(am.bahan[k], 0, 1e14));
+    ["serang", "tahan", "kritis"].forEach(k => am.skill[k] = Math.floor(angka(am.skill[k], 0, 10)));
+    am.tim = daftar(am.tim).slice(0, 3).map(String); am.preset = daftar(am.preset).slice(0, 3).map(p => daftar(p).slice(0, 3).map(String));
+    am.lihat = daftar(am.lihat).slice(0, 8).map(String); am.pajang = daftar(am.pajang).slice(0, 3).map(Number);
+    am.ekspedisi = daftar(am.ekspedisi).slice(0, 3).map(e => ({ id: String(e.id), nama: String(e.nama || "").slice(0, 40), selesai: angka(e.selesai, 0, 1e14), lama: angka(e.lama, 5, 120) }));
+    am.sampah = daftar(am.sampah).map(bersih).filter(Boolean).slice(0, 30);
+    am.habitat = Math.floor(angka(am.habitat, 0, 5)); am.judul = String(am.judul || "Pemula").slice(0, 30);
+    am.warna = /^#[0-9a-f]{6}$/i.test(am.warna) ? am.warna : "#6c5ce7"; am.lvKlaim = angka(am.lvKlaim, 1); am.baca = angka(am.baca);
+  }
+
+  // ---------- Waktu, cuaca, event ----------
+  const ELEMEN = [["Api", "🔥"], ["Daun", "🌿"], ["Tanah", "⛰️"], ["Petir", "⚡"], ["Air", "💧"]]; // tiap elemen kuat melawan elemen sesudahnya
+  const elemenDari = h => h.el ?? acakId(h.nama) % 5;
+  const kali = (a, b) => (a + 1) % 5 === b ? 1.5 : (b + 1) % 5 === a ? 0.75 : 1;
+  const jamKe = () => Math.floor(Date.now() / 36e5);
+  const CUACA = [["☀️", "Cerah", 0], ["🌧️", "Hujan", 4], ["⛈️", "Badai", 3], ["🌪️", "Berpasir", 2], ["🌸", "Musim semi", 1]];
+  const cuaca = () => CUACA[acakId("c" + jamKe()) % 5];
+  const malam = () => { const j = new Date().getHours(); return j < 6 || j >= 18; };
+  const KHUSUS = [["🌠", "Hujan Meteor"], ["🌈", "Pelangi"], ["🌌", "Aurora"]];
+  const khusus = () => acakId("k" + jamKe()) % 6 === 0 ? KHUSUS[acakId("j" + jamKe()) % 3] : null;
+  const KALENDER = [["Minggu", "Koin pertarungan +50%"], ["Senin", "Panen dapat 2x"], ["Selasa", "Keakraban 2x"], ["Rabu", "Hadiah ekspedisi +50%"], ["Kamis", "EXP pertarungan 2x"], ["Jumat", "Panen dapat 2x"], ["Sabtu", "Koin pertarungan +50%"]];
+  const hariIni = () => new Date().getDay();
+  const bonusKoin = () => ([0, 6].includes(hariIni()) ? 1.5 : 1) * (khusus() ? 2 : 1) * (isVIP() ? 1.5 : 1);
+
+  // ---------- Perawatan hewan ----------
+  const SIFAT = ["Pemberani", "Tenang", "Lincah", "Cerdik", "Ceria", "Penyayang"];
+  const sifat = h => SIFAT[acakId(h.id) % 6];
+  function pet(h) {
+    const p = am.pet[h.id] || (am.pet[h.id] = { kenyang: 70, senang: 70, akrab: 0, t: Date.now(), elus: 0, hari: "", akt: "", note: "" });
+    const jam = Math.max(0, (Date.now() - p.t) / 36e5);
+    if (jam > 0.01) { p.kenyang = Math.max(0, p.kenyang - jam * 4); p.senang = Math.max(0, p.senang - jam * (sifat(h) === "Ceria" ? 1 : 2)); p.t = Date.now(); }
+    if (p.hari !== hari()) { p.hari = hari(); p.elus = 0; p.akt = ""; }
+    return p;
+  }
+  const lvAkrab = p => Math.min(10, Math.floor(p.akrab / 20));
+  const mood = p => p.kenyang < 25 ? ["😫", "Lapar", 0.85] : p.senang < 25 ? ["😢", "Sedih", 0.9] : p.senang > 75 && p.kenyang > 60 ? ["🥰", "Bahagia", 1.1] : ["🙂", "Biasa", 1];
+  const akrabkan = (p, n) => p.akrab += hariIni() === 2 ? n * 2 : n;
+  const cariHewan = id => getSaved().find(h => h.id === id);
+  let pilihan = "";
+  const terpilih = () => cariHewan(pilihan) || getSaved()[0];
+  const opsi = (sel = "") => getSaved().map(h => `<option value="${esc(h.id)}" ${h.id === sel ? "selected" : ""}>${esc(h.emoji)} ${esc(h.nama)}</option>`).join("");
+  function elus() { const h = terpilih(), p = pet(h); if (p.elus >= 10) return showToast("Sudah puas dielus hari ini"); p.elus++; p.senang = Math.min(100, p.senang + 5); akrabkan(p, 1); catat("elus"); sfx([660, 880]); showToast("💕 " + h.nama + " senang"); gambar(); }
+  const PAKAN = { gandum: ["🌾", "Gandum", 15, 2], wortel: ["🥕", "Wortel", 30, 10], beri: ["🫐", "Beri", 55, 30] };
+  function beriMakan(k) { const p = pet(terpilih()); if (am.bahan[k] < 1) return showToast("Stok kosong. Tanam dulu di Kebun."); if (p.kenyang > 95) return showToast("Masih kenyang"); am.bahan[k]--; p.kenyang = Math.min(100, p.kenyang + PAKAN[k][2]); akrabkan(p, 2); simpanData(); gambar(); sfx([400, 500]); }
+  const AKTIVITAS = { latihan: ["🏋️ Latihan", -5, -10, 8], main: ["⚽ Main", 25, -10, 4], tidur: ["😴 Tidur siang", 15, 0, 2], jalan: ["🚶 Jalan-jalan", 15, -5, 5] };
+  function aktivitas(k) { const p = pet(terpilih()); if (p.akt) return showToast("Sudah beraktivitas hari ini"); const [n, s, m, a] = AKTIVITAS[k]; p.akt = n; p.senang = Math.min(100, Math.max(0, p.senang + s)); p.kenyang = Math.max(0, p.kenyang + m); akrabkan(p, a); catat("aktivitas"); gambar(); }
+
+  // ---------- Kebun, sumber daya, habitat ----------
+  function tanam(i, k) { am.kebun[i] = { k, siap: Date.now() + PAKAN[k][3] * 6e4 }; simpanData(); gambar(); }
+  function panen(i) { const x = am.kebun[i]; if (!x || Date.now() < x.siap || !PAKAN[x.k]) return showToast("Belum matang"); am.bahan[x.k] += [1, 5].includes(hariIni()) ? 6 : 3; delete am.kebun[i]; catat("panen"); sfx([523, 784]); gambar(); }
+  function kumpul() { if (Date.now() - am.bahan.t < 3e5) return showToast("Tunggu sebentar lagi"); am.bahan.t = Date.now(); const k = acak(["kayu", "batu", "air"]); ["kayu", "batu", "air"].forEach(x => am.bahan[x] += x === k ? 6 : 2); catat("kumpul"); showToast("⛏️ Sumber daya terkumpul"); gambar(); }
+  const HABITAT = [["🌳 Hutan", "#14532d", "#65a30d", 1], ["🌊 Laut", "#0c4a6e", "#38bdf8", 4], ["🏜️ Gurun", "#92400e", "#fbbf24", 2], ["🌋 Vulkanik", "#450a0a", "#f97316", 0], ["⛰️ Gunung", "#334155", "#94a3b8", 2], ["🌩️ Langit", "#312e81", "#a78bfa", 3]];
+  const DEKOR = [["🌲", { kayu: 8 }], ["🪨", { batu: 8 }], ["⛲", { air: 15, batu: 10 }], ["🏕️", { kayu: 25 }], ["🌻", { air: 8 }], ["🏰", { kayu: 40, batu: 60 }]];
+  function pasangDekor(i) { const [e, c] = DEKOR[i]; if (am.deco[i]) return; if (Object.entries(c).some(([k, v]) => am.bahan[k] < v)) return showToast("Bahan belum cukup"); Object.entries(c).forEach(([k, v]) => am.bahan[k] -= v); am.deco[i] = 1; simpanData(); gambar(); confetti(); }
+  function pilihHabitat(i) { am.habitat = i; simpanData(); gambar(); }
+
+  // ---------- Ekspedisi ----------
+  const pergi = id => am.ekspedisi.some(e => e.id === id);
+  function berangkat(lama) { const h = cariHewan($("eksId").value); if (!h) return showToast("Simpan hewan dulu"); if (pergi(h.id)) return showToast("Sedang ekspedisi"); if (am.ekspedisi.length >= 3) return showToast("Maksimal 3 ekspedisi"); am.ekspedisi.push({ id: h.id, nama: h.nama, lama, selesai: Date.now() + lama * 6e4 }); simpanData(); gambar(); }
+  function klaimEks(i) { const e = am.ekspedisi[i]; if (!e || Date.now() < e.selesai) return; const m = (hariIni() === 3 ? 1.5 : 1) * e.lama, r = { coins: Math.round(8 * m) }; if (e.lama >= 30) r.essence = 1; if (e.lama >= 120) r.diamonds = 3; am.ekspedisi.splice(i, 1); ["kayu", "batu", "air"].forEach(k => am.bahan[k] += Math.ceil(e.lama / 5)); hadiah(r); catat("ekspedisi"); showToast("🎒 " + teksHadiah(r)); gambar(); }
+
+  // ---------- Pertarungan: elemen, kritis, skill, tim ----------
+  function petarungDari(h) {
+    const p = pet(h), s = Object.assign({}, h.stats || generateStats(h.kelangkaan)), sf = sifat(h);
+    const m = mood(p)[2] * (1 + lvAkrab(p) * 0.02);
+    Object.keys(s).forEach(k => s[k] = s[k] * m);
+    if (sf === "Pemberani") s.kekuatan *= 1.1; if (sf === "Tenang") s.ketahanan *= 1.1; if (sf === "Lincah") s.kecepatan *= 1.15;
+    return Object.assign({}, h, { stats: s, el: elemenDari(h), krit: 0.1 + am.skill.kritis * 0.02 + (sf === "Cerdik" ? 0.08 : 0) + (malam() ? 0.05 : 0) });
+  }
+  function susunTim(me) {
+    const a = petarungDari(me);
+    if ($("pakaiTim")?.checked) {
+      const t = am.tim.map(cariHewan).filter(h => h && !pergi(h.id));
+      t.forEach((h, i) => { const b = petarungDari(h).stats; if (h.id !== me.id) Object.keys(a.stats).forEach(k => a.stats[k] += b[k] * 0.3); });
+      if (t[0]) a.stats.ketahanan *= 1.15; if (t[1]) a.stats.kekuatan *= 1.1; if (t[2]) a.stats.kecepatan *= 1.1;
+    }
+    a.stats.kekuatan *= 1 + am.skill.serang * 0.05; a.stats.ketahanan *= 1 + am.skill.tahan * 0.05;
+    return a;
+  }
+  function hitung(me, enemy, myHP, enHP) {
+    const events = [], log = [];
+    const pukul = mine => {
+      const a = mine ? me : enemy, d = mine ? enemy : me, e = kali(a.el, d.el), c = Math.random() < (a.krit || 0.08) ? 1.8 : 1;
+      const w = a.el === cuaca()[2] ? 1.15 : 1;
+      const dmg = Math.round(Math.max(3, a.stats.kekuatan * (0.7 + Math.random() * 0.6) - d.stats.ketahanan * 0.15) * e * c * w);
+      if (mine) enHP -= dmg; else myHP -= dmg;
+      events.push([mine, dmg, mine ? enHP : myHP]);
+      log.push(`${a.nama} ${ELEMEN[a.el][1]} ${c > 1 ? "💥KRITIS " : ""}${e > 1 ? "⬆️efektif " : e < 1 ? "⬇️lemah " : ""}-${dmg}`);
+    };
+    const duluan = me.stats.kecepatan >= enemy.stats.kecepatan;
+    for (let i = 0; i < 40 && myHP > 0 && enHP > 0; i++) { pukul(duluan); if (myHP > 0 && enHP > 0) pukul(!duluan); }
+    return { events, log, myHP, enHP, won: enHP <= 0 && myHP > 0 };
+  }
+  const hpMaks = h => 100 + h.stats.ketahanan * 0.8;
+  function animasi(me, enemy, r, maxMy, maxEn, pesan) {
+    bukaTab("arena"); $("battleResult").textContent = ""; $("battleLog").textContent = "...";
+    playBattle(me, enemy, r.events, maxMy, maxEn, r.won, () => {
+      $("battleResult").style.color = r.won ? "#00b894" : "#d63031"; $("battleResult").textContent = pesan;
+      $("battleLog").textContent = `${cuaca()[0]} ${cuaca()[1]} · ${malam() ? "🌙 Malam" : "🌞 Siang"}\n` + r.log.join("\n");
+      if (r.won) { confetti(); sfx([523, 659, 784, 1047]); } else sfx([330, 262, 196]);
+    });
+  }
+  tarung = function (dasar, enemy, onEnd) {
+    if (pergi(dasar.id)) return showToast("Hewan ini sedang ekspedisi");
+    const me = susunTim(dasar); enemy.el = enemy.el ?? elemenDari(enemy);
+    let my = hpMaks(me); const en = enemy.hp || hpMaks(enemy);
+    if ($("pakaiPotion")?.checked && am.items.potion > 0) { am.items.potion--; my *= 1.3; }
+    const r = hitung(me, enemy, my, en), p = pet(dasar);
+    p.kenyang = Math.max(0, p.kenyang - 3); if (r.won) akrabkan(p, 2);
+    if (r.won && hariIni() === 4) am.xp += 15;
+    const pesan = onEnd(r.won); simpanData();
+    animasi(me, enemy, r, my, en, pesan);
+  };
+  const lawan = (nama, emoji, kuat, el) => ({ nama, emoji, el: el ?? Math.floor(Math.random() * 5), stats: { kekuatan: 28 * kuat, kecepatan: 30 * kuat, kecerdasan: 30 * kuat, kelucuan: 10, ketahanan: 40 * kuat } });
+  function upah(n) { const c = Math.round(n * bonusKoin()); addCoins(c); return c; }
+  startBattle = function () {
+    if (battleBusy) return; const me = petarung(); if (!me) return;
+    const d = DIFFICULTIES.find(x => x.id === Number($("battleDiff").value)) || DIFFICULTIES[0], e = makeEnemy(d);
+    tarung(me, e, won => { const c = won ? upah(d.coins) : (addCoins(2), 2); catat("fight"); if (won) catat("win"); return `${won ? "🏆 Menang!" : "💀 Kalah..."} +${c} 🪙`; });
+  };
+  function petarungPilih() { const h = cariHewan($("modeId")?.value || $("battleAnimal").value) || getSaved()[0]; if (!h) showToast("Simpan hewan dulu"); else if (pergi(h.id)) { showToast("Hewan ini sedang ekspedisi"); return null; } return h; }
+  // Survival: HP terbawa. Endless: HP penuh tiap ronde, musuh makin kuat.
+  function beruntun(mode) {
+    if (battleBusy) return; const h = petarungPilih(); if (!h) return;
+    const me = susunTim(h), maks = hpMaks(me); let hp = maks, ronde = 0, akhir;
+    while (ronde < 60) {
+      const e = lawan(`Gelombang ${ronde + 1}`, "👾", 0.6 + ronde * (mode === "endless" ? 0.3 : 0.15));
+      const r = hitung(me, e, mode === "endless" ? maks : hp, hpMaks(e));
+      akhir = { e, r, awal: mode === "endless" ? maks : hp };
+      if (!r.won) break; ronde++; hp = Math.min(maks, r.myHP + maks * 0.2);
+    }
+    const best = am.rekor[mode] || 0; am.rekor[mode] = Math.max(best, ronde);
+    const c = upah(ronde * 6); catat("fight"); simpanData();
+    animasi(me, akhir.e, akhir.r, maks, hpMaks(akhir.e), `${mode === "endless" ? "♾️ Endless" : "🏕️ Survival"}: ${ronde} ronde${ronde > best ? " (rekor!)" : ""} · +${c} 🪙`);
+  }
+  function turnamen() {
+    if (battleBusy) return; const h = petarungPilih(); if (!h) return;
+    if (am.harian.turnamen === hari()) return showToast("Turnamen hanya sekali sehari");
+    am.harian.turnamen = hari();
+    const me = susunTim(h), maks = hpMaks(me), nama = ["Perempat final", "Semifinal", "Final"]; let i = 0, r, e;
+    for (; i < 3; i++) { e = lawan(nama[i], ["🐺", "🦅", "🐉"][i], 0.8 + i * 0.55); r = hitung(me, e, maks, hpMaks(e)); if (!r.won) break; }
+    let pesan = `Gugur di ${nama[Math.min(i, 2)]}`; const c = upah(i * 40); pesan += ` · +${c} 🪙`;
+    if (i === 3) { hadiah({ diamonds: 8, essence: 2 }); catat("juara"); pesan = `🏆 JUARA TURNAMEN! +${c} 🪙 + 8 💎 + 2 🧬`; }
+    catat("fight"); animasi(me, e, r, maks, hpMaks(e), pesan);
+  }
+  const AWAL = ["Zor", "Mega", "Grim", "Vol", "Nek", "Krak"], AKHIR = ["gath", "nator", "zilla", "morph", "fang", "oth"];
+  function bossAcak() {
+    if (battleBusy) return; const h = petarungPilih(); if (!h) return;
+    if (am.items.ticket < 1) return showToast("Butuh 🎟️ Tiket Boss");
+    am.items.ticket--;
+    const kuat = 0.9 + Math.random() * 2.5, e = lawan("BOSS " + acak(AWAL) + acak(AKHIR), acak(["👹", "👾", "🐲", "🦂", "🦑", "💀"]), kuat); e.hp = 300 * kuat * kuat;
+    tarung(h, e, won => { if (!won) return "💀 " + e.nama + " menang"; const c = upah(90 * kuat); hadiah({ diamonds: Math.ceil(kuat) }); catat("boss"); return `👑 ${e.nama} kalah! +${c} 🪙 + ${Math.ceil(kuat)} 💎`; });
+  }
+  function latihSkill(k) { const n = am.skill[k]; if (n >= 10) return; if (bayar({ coins: (n + 1) * 80 })) { am.skill[k]++; simpanData(); gambar(); sfx([600, 900]); } }
+  function aturTim() { am.tim = [0, 1, 2].map(i => $("tim" + i).value).filter((v, i, a) => v && a.indexOf(v) === i); simpanData(); gambar(); }
+  function presetSimpan(i) { if (!am.tim.length) return showToast("Susun tim dulu"); am.preset[i] = [...am.tim]; simpanData(); gambar(); }
+  function presetMuat(i) { am.tim = [...(am.preset[i] || [])]; simpanData(); gambar(); }
+
+  // ---------- Peta dunia ----------
+  const AREA = [["🌳 Hutan Awal", 1, 0.6, 1], ["🏖️ Pantai Biru", 2, 0.9, 4], ["🏜️ Gurun Emas", 4, 1.3, 2], ["🌩️ Puncak Badai", 6, 1.8, 3], ["🌋 Kawah Naga", 9, 2.5, 0], ["🌌 Ujung Dunia", 15, 3.8, 3]];
+  function jelajah(i) {
+    const [n, lv, kuat, el] = AREA[i]; if (battleBusy) return; if (levelOf() < lv) return showToast("Butuh level " + lv);
+    const h = petarungPilih(); if (!h) return;
+    tarung(h, lawan("Liar " + n.slice(3), "🐗", kuat, el), won => { catat("fight"); if (!won) return "💀 Mundur dulu"; const c = upah(15 * (i + 1)); am.bahan.kayu += i + 1; am.bahan.batu += i + 1; catat("win"); return `🗺️ Area dijelajahi! +${c} 🪙`; });
+  }
+
+  // ---------- Koleksi: catatan, kunci, banding, massal, duplikat, sampah ----------
+  const terkunci = id => !!am.pet[id]?.lock;
+  function buang(ids) {
+    const semua = getSaved(), hapus = semua.filter(h => ids.includes(h.id) && !terkunci(h.id));
+    am.sampah = hapus.concat(am.sampah).slice(0, 30); simpanData();
+    setSaved(semua.filter(h => !hapus.includes(h))); return hapus.length;
+  }
+  hapusSatu = id => { if (terkunci(id)) return showToast("🔒 Hewan dikunci"); buang([id]); showToast("🗑️ Masuk Pemulihan Data"); };
+  hapusSemua = () => { if (confirm("Hapus semua hewan yang tidak dikunci?")) showToast(`🗑️ ${buang(getSaved().map(h => h.id))} dipindah ke Pemulihan Data`); };
+  function pulihkanHewan(i) { const h = am.sampah.splice(i, 1)[0]; if (h) { simpanData(); tambahHewan(h); gambar(); showToast("♻️ " + h.nama + " kembali"); } }
+  const kirimAsli = kirimHewan;
+  kirimHewan = id => terkunci(id) ? showToast("🔒 Buka kunci dulu") : kirimAsli(id);
+  tukarNPC = function (i) {
+    cekHari(); if (am.trade.done[i]) return;
+    const [who, min, [nama, emoji, k]] = TAWARAN[i];
+    const h = getSaved().filter(x => !x.fav && !terkunci(x.id) && !x.isOwner && !x.isAdmin && x.kelangkaan >= min).sort((a, b) => a.kelangkaan - b.kelangkaan)[0];
+    if (!h) return showToast(`Butuh hewan (tidak favorit/terkunci) ${min}%+`);
+    if (!confirm(`Tukar ${h.nama} dengan ${nama}?`)) return;
+    am.trade.done[i] = 1; setSaved(getSaved().filter(x => x.id !== h.id)); tambahHewan(buatHewan(nama, emoji, k, who, "Hasil tukar dengan " + who + ".")); catat("trade"); gambar(); confetti();
+  };
+  function kunci(id) { const h = cariHewan(id), p = pet(h); p.lock = !p.lock; simpanData(); lihatDetail(h); }
+  function catatan(id, v) { pet(cariHewan(id)).note = v.slice(0, 300); simpanData(); showToast("📝 Catatan disimpan"); }
+  const detail2 = lihatDetail;
+  lihatDetail = function (h) {
+    detail2(h); if (!h || !cariHewan(h.id)) return;
+    const p = pet(h), id = esc(h.id), el = ELEMEN[elemenDari(h)];
+    am.lihat = [h.id, ...am.lihat.filter(x => x !== h.id)].slice(0, 8); simpanData();
+    $("modalBody").insertAdjacentHTML("beforeend", `<div style="text-align:center;margin-top:10px"><span class="chip">${el[1]} ${el[0]}</span><span class="chip">🧠 ${sifat(h)}</span><span class="chip">${mood(p)[0]} ${mood(p)[1]}</span><span class="chip">🤝 Lv ${lvAkrab(p)}</span></div>
+      <textarea class="field" rows="2" maxlength="300" placeholder="📝 Catatan..." onchange="catatan('${id}',this.value)">${esc(p.note)}</textarea><div class="btns"><button class="act" onclick="kunci('${id}')">${p.lock ? "🔓 Buka kunci" : "🔒 Kunci"}</button><button class="act" onclick="pilihan='${id}';tutupModal();bukaTab('menu');buka('rawat')">💕 Rawat</button></div>`);
+  };
+  let banding = [];
+  function aturBanding() { banding = [$("banA").value, $("banB").value]; gambar(); }
+  function massal(aksi) {
+    const ids = [...document.querySelectorAll(".mcek:checked")].map(x => x.value); if (!ids.length) return showToast("Pilih hewan dulu");
+    if (aksi === "hapus") { if (!confirm(`Hapus ${ids.length} hewan?`)) return; showToast(`🗑️ ${buang(ids)} dihapus`); }
+    else if (aksi === "kunci") { ids.forEach(id => pet(cariHewan(id)).lock = true); simpanData(); showToast("🔒 Dikunci"); }
+    else { setSaved(getSaved().map(h => ids.includes(h.id) ? Object.assign(h, { fav: true }) : h)); showToast("❤️ Difavoritkan"); }
+    gambar();
+  }
+  const kelompok = () => getSaved().reduce((o, h) => ((o[h.nama] = o[h.nama] || []).push(h), o), Object.create(null));
+  function hapusDuplikat() {
+    const ids = Object.values(kelompok()).flatMap(g => g.sort((a, b) => (terkunci(b.id) - terkunci(a.id)) || (!!b.fav - !!a.fav) || power(b) - power(a)).slice(1).filter(h => !h.fav).map(h => h.id));
+    if (ids.length && confirm(`Hapus ${ids.length} duplikat? Yang terkuat tetap disimpan.`)) { showToast(`🧹 ${buang(ids)} dihapus`); gambar(); }
+  }
+
+  // ---------- Penemuan, koleksi, level, musim ----------
+  function temukan() {
+    getSaved().forEach(h => { if (!am.koleksiNama[h.nama]) { am.koleksiNama[h.nama] = 1; if (siap) showToast(`🔔 Penemuan baru: ${h.nama}!`); } });
+  }
+  let siap = false;
+  const jumlahUnik = () => Object.keys(am.koleksiNama).length;
+  const TARGET = [[5, { coins: 100 }], [10, { coins: 250, egg: 1 }], [25, { coins: 600, diamonds: 5 }], [50, { coins: 1500, diamonds: 15 }], [100, { coins: 5000, diamonds: 50 }]];
+  function klaimKoleksi(i) { const [n, r] = TARGET[i]; if (!am.klaim[i] && jumlahUnik() >= n) { am.klaim[i] = 1; hadiah(r); confetti(); gambar(); } }
+  const setSavedAsli = setSaved; const render2 = renderSaved;
+  renderSaved = function () { render2(); temukan(); simpanData(); };
+  const catat2 = catat;
+  catat = function (k, n) { catat2(k, n); const lv = levelOf(); if (lv > am.lvKlaim) { const naik = lv - am.lvKlaim; am.lvKlaim = lv; hadiah({ coins: 50 * naik, diamonds: naik }); showToast(`🎉 Naik ke Level ${lv}!`); confetti(); } };
+  const MUSIM = [["🌸 Musim Bunga", [["Sakura Fox", "🌸🦊"], ["Bunny Bloom", "🌷🐰"], ["Petal Deer", "🌺🦌"], ["Honey Bee", "🌼🐝"]]], ["☀️ Musim Panas", [["Sun Lion", "☀️🦁"], ["Coconut Crab", "🥥🦀"], ["Surf Dolphin", "🏄🐬"], ["Ice Cream Cat", "🍦🐱"]]], ["🍂 Musim Gugur", [["Maple Bear", "🍁🐻"], ["Pumpkin Owl", "🎃🦉"], ["Acorn Squirrel", "🌰🐿️"], ["Harvest Ox", "🌽🐂"]]], ["❄️ Musim Dingin", [["Snow Wolf", "❄️🐺"], ["Gift Penguin", "🎁🐧"], ["Pine Reindeer", "🎄🦌"], ["Frost Panda", "⛄🐼"]]]];
+  const musim = () => Math.floor(((new Date().getMonth() + 10) % 12) / 3);
+  function cariMusim() { if (!bayar({ coins: 150 })) return; const [judul, l] = MUSIM[musim()], [n, e] = acak(l); am.musim[n] = 1; const h = buatHewan(n, e, 75, judul, "Hewan musiman " + judul + "."); tambahHewan(h); catat("musim"); gambar(); confetti(); lihatDetail(h); }
+
+  // ---------- Kode rahasia, berita, data ----------
+  const KODE_RAHASIA = {"4572033d7f15c8b969868dbf042a7dfdba95fb11a52b7c23a24ed3738d58e1fc": {"coins": 500}, "13d3092ea8e01ac509c638ad20928415badd7f8e312380a2c1ecccbb4994fc12": {"diamonds": 15, "egg": 2}, "52b5ece53f18c03d131c0b5e6aa9e786fa5eb7b1a6c0e71f674c7479b0e99c24": {"coins": 1000, "essence": 3}};
+  function tukarKode() {
+    const k = $("kodeRahasia").value.trim().toUpperCase(), r = KODE_RAHASIA[sha256(k)];
+    if (!r) return showToast("❌ Kode tidak dikenal");
+    const id = sha256(k).slice(0, 8); if (am.kode[id]) return showToast("Kode sudah dipakai");
+    am.kode[id] = 1; hadiah(r); confetti(); showToast("🎁 " + teksHadiah(r));
+  }
+  const BERITA = [["Update 2.0 sudah hadir!", "Perawatan hewan, peta dunia, turnamen, kebun, ekspedisi, dan banyak lagi."], ["Kode rahasia", "Ada hadiah tersembunyi. Coba cari tahu dari pembuat game."], ["Akhir pekan", "Koin pertarungan +50% setiap Sabtu dan Minggu."]];
+  const RIWAYAT = [["2.0", "50 fitur baru"], ["1.3", "Login, register, versi APK"], ["1.2", "30 fitur: menu, egg, boss, trading, backup"], ["1.1", "Tampilan baru, animasi, efek suara"], ["1.0", "Campur dan simpan hewan"]];
+  function slotHapus(n) { if (confirm("Hapus slot " + n + "?")) { localStorage.removeItem("amSlot" + n); gambar(); } }
+  function periksa() {
+    let rusak = 0; const ids = new Set(), mentah = getSaved();
+    const bersihkan = mentah.map(x => { const h = bersih(x); if (!h) { rusak++; return null; } if (ids.has(h.id)) { h.id = uid("fix"); rusak++; } ids.add(h.id); return h; }).filter(Boolean);
+    am.tim = am.tim.filter(id => ids.has(id)); am.lihat = am.lihat.filter(id => ids.has(id)); am.ekspedisi = am.ekspedisi.filter(e => ids.has(e.id));
+    Object.keys(am.pet).forEach(id => { if (!ids.has(id) && !am.sampah.some(h => h.id === id)) delete am.pet[id]; });
+    rapikan(); simpanData(); setSaved(bersihkan); showToast(`✅ ${bersihkan.length} hewan diperiksa, ${rusak} diperbaiki`);
+  }
+  // Pratinjau sebelum import
+  const impor2 = prosesHewanImport; let tunda = null;
+  prosesHewanImport = (data, map = {}) => {
+    if (!Array.isArray(data)) throw new Error("invalid");
+    const ok = data.filter(x => x && typeof x === "object" && x.nama && typeof x.kelangkaan === "number");
+    tunda = [ok, map];
+    $("modalBody").innerHTML = `<h3>📥 Pratinjau Import</h3><p>${ok.length} hewan valid, ${data.length - ok.length} dilewati.</p>${ok.slice(0, 30).map(x => `<div class="row"><span>${esc(x.emoji || "🐾")} ${esc(x.nama)}</span><b>${esc(x.kelangkaan)}%</b></div>`).join("")}<div class="btns"><button class="act" onclick="imporYa()">✅ Import</button><button class="act red" onclick="tunda=null;tutupModal()">Batal</button></div>`;
+    $("modalOverlay").classList.add("show");
+  };
+  function imporYa() { if (!tunda) return; const [d, m] = tunda; tunda = null; tutupModal(); impor2(d, m); }
+
+  // ---------- Panel: satu kode Admin & Owner ----------
+  masukKode = function () {
+    if (sha256($("kode").value.trim().replace(/\s+/g, " ")) !== HASH_PANEL) return showToast("Kode salah");
+    am.role = "ao"; am.kunciPanel = 2; simpanData(); gambar(); showToast("Masuk sebagai Admin & Owner");
+  };
+
+  // ---------- Profil ----------
+  const JUDUL = [["Pemula", 1], ["Peracik", 3], ["Petarung", 5], ["Penjelajah", 8], ["Ahli Hewan", 12], ["Legenda", 20]];
+  AVATAR.push("🐱‍👤", "🧝", "🧛", "👑");
+  function kustom() { am.judul = $("judul").value; am.warna = $("warna").value; simpanData(); gambar(); }
+  function pajang(i) { am.pajang = am.pajang.includes(i) ? am.pajang.filter(x => x !== i) : [...am.pajang, i].slice(-3); simpanData(); gambar(); }
+  const profil2 = HAL.profil;
+  HAL.profil = () => `<div style="text-align:center;border:4px solid ${am.warna};border-radius:18px;padding:8px;margin-bottom:8px"><b>${esc(am.judul)}</b><br>${am.pajang.filter(i => ACH[i] && am.ach[i]).map(i => `<span class="chip">🏅 ${ACH[i][2]}</span>`).join("") || "<small>Belum ada achievement dipajang</small>"}</div>` + profil2() +
+    `<h4>🎨 Kustomisasi</h4><select class="field" id="judul">${JUDUL.filter(j => levelOf() >= j[1]).map(j => `<option ${j[0] === am.judul ? "selected" : ""}>${j[0]}</option>`).join("")}</select><input class="field" id="warna" type="color" value="${am.warna}" style="height:48px"><button class="act" onclick="kustom()">Terapkan</button>
+    <h4>🏅 Pajang achievement (maks. 3)</h4>${ACH.map((a, i) => am.ach[i] ? `<button class="act" style="margin:3px;opacity:${am.pajang.includes(i) ? 1 : .5}" onclick="pajang(${i})">${a[2]}</button>` : "").join("") || "<small>Klaim achievement dulu.</small>"}`;
+
+  // ---------- Halaman baru ----------
+  const butuhHewan = `<p style="text-align:center">Simpan hewan dulu di tab Campur.</p>`;
+  const sisa = t => t <= Date.now() ? "Siap" : Math.ceil((t - Date.now()) / 6e4) + " menit";
+  const stok = () => `<p style="text-align:center">${Object.entries(PAKAN).map(([k, v]) => `<span class="chip">${v[0]} ${am.bahan[k]}</span>`).join("")}<br><span class="chip">🪵 ${am.bahan.kayu}</span><span class="chip">🪨 ${am.bahan.batu}</span><span class="chip">💧 ${am.bahan.air}</span></p>`;
+  const pilihMode = () => `<select class="field" id="modeId">${opsi($("modeId")?.value)}</select>`;
+  Object.assign(HAL, {
+    rawat() {
+      const h = terpilih(); if (!h) return butuhHewan; const p = pet(h), m = mood(p);
+      const bar = (n, v) => `<small>${n} ${Math.round(v)}%</small><div class="bar"><i style="width:${v}%"></i></div>`;
+      return `<select class="field" onchange="pilihan=this.value;gambar()">${opsi(h.id)}</select><button class="pet" onclick="elus()">${esc(h.emoji)}</button><p style="text-align:center">Ketuk untuk mengelus<br><span class="chip">${m[0]} ${m[1]}</span><span class="chip">🧠 ${sifat(h)}</span><span class="chip">🤝 Keakraban Lv ${lvAkrab(p)}</span></p>
+        ${bar("🍖 Kenyang", p.kenyang)}${bar("😊 Kebahagiaan", p.senang)}<h4>🍽️ Beri makan</h4><div class="btns">${Object.entries(PAKAN).map(([k, v]) => `<button class="act" onclick="beriMakan('${k}')">${v[0]} ${am.bahan[k]}</button>`).join("")}</div>
+        <h4>📅 Aktivitas harian ${p.akt ? "✅ " + p.akt : ""}</h4><div class="btns">${Object.entries(AKTIVITAS).map(([k, v]) => `<button class="act" onclick="aktivitas('${k}')" ${p.akt ? "disabled" : ""}>${v[0]}</button>`).join("")}</div>`;
+    },
+    habitat() {
+      const [n, a, b, el] = HABITAT[am.habitat], warga = getSaved().filter(h => elemenDari(h) === el).slice(0, 8);
+      return `<div class="scene" style="background:linear-gradient(${a},${b})">${DEKOR.map((d, i) => am.deco[i] ? d[0] : "").join("")}${warga.map(h => `<span>${esc(h.emoji)}</span>`).join("")}</div><p style="text-align:center">${n} · rumah bagi elemen ${ELEMEN[el][1]} ${ELEMEN[el][0]}</p><div class="btns">${HABITAT.map((x, i) => `<button class="act" onclick="pilihHabitat(${i})">${x[0]}</button>`).join("")}</div>${stok()}<h4>Dekorasi</h4><div class="grid">${DEKOR.map(([e, c], i) => `<button class="tile" onclick="pasangDekor(${i})"><b>${e}</b>${am.deco[i] ? "✅" : Object.entries(c).map(([k, v]) => v + " " + k).join(", ")}</button>`).join("")}</div>`;
+    },
+    kebun: () => `${stok()}<div class="btns"><button class="act" onclick="kumpul()">⛏️ Kumpulkan sumber daya (${sisa(am.bahan.t + 3e5)})</button></div><h4>Ladang</h4>${[0, 1, 2, 3].map(i => { const x = am.kebun[i]; return `<div class="row"><span>Petak ${i + 1} ${x && PAKAN[x.k] ? `${PAKAN[x.k][0]} ${sisa(angka(x.siap, 0, 1e14))}` : "kosong"}</span><span>${x ? `<button class="act" onclick="panen(${i})">Panen</button>` : Object.entries(PAKAN).map(([k, v]) => `<button class="act" title="${v[1]}" onclick="tanam(${i},'${k}')">${v[0]}</button>`).join(" ")}</span></div>`; }).join("")}<p><small>🌾 2 menit · 🥕 10 menit · 🫐 30 menit</small></p>`,
+    ekspedisi: () => !getSaved().length ? butuhHewan : `<select class="field" id="eksId">${opsi()}</select><div class="btns">${[5, 30, 120].map(m => `<button class="act" onclick="berangkat(${m})">🎒 ${m} menit</button>`).join("")}</div><h4>Sedang berjalan</h4>${am.ekspedisi.map((e, i) => `<div class="row"><span>${esc(e.nama)} · ${sisa(e.selesai)}</span><button class="act" onclick="klaimEks(${i})" ${Date.now() < e.selesai ? "disabled" : ""}>Klaim</button></div>`).join("") || "<small>Belum ada.</small>"}<p><small>5 mnt: koin & bahan · 30 mnt: +🧬 · 120 mnt: +💎</small></p>`,
+    mode: () => !getSaved().length ? butuhHewan : `${pilihMode()}<div class="row"><div><strong>🏕️ Survival</strong><small>HP terbawa · rekor ${angka(am.rekor.survival)}</small></div><button class="act" onclick="beruntun('survival')">Mulai</button></div><div class="row"><div><strong>♾️ Endless</strong><small>Musuh makin kuat · rekor ${angka(am.rekor.endless)}</small></div><button class="act" onclick="beruntun('endless')">Mulai</button></div><div class="row"><div><strong>🏆 Turnamen</strong><small>3 ronde, sekali sehari</small></div><button class="act" onclick="turnamen()" ${am.harian.turnamen === hari() ? "disabled" : ""}>Ikut</button></div><div class="row"><div><strong>🎲 Boss Acak</strong><small>1 🎟️ (punya ${am.items.ticket})</small></div><button class="act red" onclick="bossAcak()">Lawan</button></div>`,
+    peta: () => !getSaved().length ? butuhHewan : `${pilihMode()}${AREA.map(([n, lv, , el], i) => `<div class="row" style="${levelOf() < lv ? "opacity:.5" : ""}"><div><strong>${n}</strong><small>Level ${lv}+ · musuh ${ELEMEN[el][1]} ${ELEMEN[el][0]}</small></div>${levelOf() >= lv ? `<button class="act" onclick="jelajah(${i})">Jelajah</button>` : "🔒"}</div>`).join("")}`,
+    tim: () => !getSaved().length ? butuhHewan : `<p>Centang <b>Pakai Tim</b> di Arena agar tim membantu.</p>${["🛡️ Depan (+pertahanan)", "⚔️ Tengah (+serangan)", "💨 Belakang (+kecepatan)"].map((n, i) => `<small>${n}</small><select class="field" id="tim${i}" onchange="aturTim()"><option value="">- kosong -</option>${opsi(am.tim[i])}</select>`).join("")}<h4>Preset tim</h4>${[0, 1, 2].map(i => `<div class="row"><div><strong>Preset ${i + 1}</strong><small>${(am.preset[i] || []).map(id => esc(cariHewan(id)?.nama || "?")).join(", ") || "Kosong"}</small></div><span><button class="act" onclick="presetSimpan(${i})">Simpan</button> <button class="act" onclick="presetMuat(${i})">Pakai</button></span></div>`).join("")}
+      <h4>⚡ Upgrade skill</h4>${[["serang", "⚔️ Serangan +5%"], ["tahan", "🛡️ Pertahanan +5%"], ["kritis", "💥 Kritis +2%"]].map(([k, n]) => `<div class="row"><span>${n} · Lv ${am.skill[k]}/10</span><button class="act" onclick="latihSkill('${k}')" ${am.skill[k] >= 10 ? "disabled" : ""}>${am.skill[k] >= 10 ? "MAX" : (am.skill[k] + 1) * 80 + " 🪙"}</button></div>`).join("")}<p><small>Elemen: 🔥 › 🌿 › ⛰️ › ⚡ › 💧 › 🔥 (serangan ke arah panah 1,5x)</small></p>`,
+    kelola() {
+      const l = getSaved(); const a = cariHewan(banding[0]) || l[0], b = cariHewan(banding[1]) || l[1] || l[0];
+      if (!a) return butuhHewan;
+      const baris2 = [["Power", "kekuatan"], ["Speed", "kecepatan"], ["Intel", "kecerdasan"], ["Cute", "kelucuan"], ["Defense", "ketahanan"]].map(([n, k]) => { const x = a.stats?.[k] || 0, y = b.stats?.[k] || 0; return `<tr><td class="${x > y ? "menang" : ""}">${x}</td><td>${n}</td><td class="${y > x ? "menang" : ""}">${y}</td></tr>`; }).join("");
+      const dup = Object.values(kelompok()).filter(g => g.length > 1);
+      const kartu = h => `<div class="row" onclick="lihatDetailById('${esc(h.id)}')"><span>${esc(h.emoji)} ${esc(h.nama)}</span><span>›</span></div>`;
+      return `<h4>⚖️ Bandingkan</h4><select class="field" id="banA" onchange="aturBanding()">${opsi(a.id)}</select><select class="field" id="banB" onchange="aturBanding()">${opsi(b.id)}</select><table class="banding">${baris2}</table>
+        <h4>❤️ Koleksi favorit</h4>${l.filter(h => h.fav).map(kartu).join("") || "<small>Belum ada.</small>"}
+        <h4>🕘 Baru dilihat</h4>${am.lihat.map(cariHewan).filter(Boolean).map(kartu).join("") || "<small>Belum ada.</small>"}
+        <h4>👯 Duplikat</h4>${dup.map(g => `<div class="row"><span>${esc(g[0].nama)}</span><b>×${g.length}</b></div>`).join("") || "<small>Tidak ada duplikat.</small>"}${dup.length ? `<button class="act red" onclick="hapusDuplikat()">🧹 Bersihkan duplikat</button>` : ""}
+        <h4>🗂️ Kelola massal</h4>${l.map(h => `<label class="row"><span><input type="checkbox" class="mcek" value="${esc(h.id)}"> ${esc(h.emoji)} ${esc(h.nama)} ${terkunci(h.id) ? "🔒" : ""}</span></label>`).join("")}<div class="btns"><button class="act" onclick="massal('fav')">❤️ Favorit</button><button class="act" onclick="massal('kunci')">🔒 Kunci</button><button class="act red" onclick="massal('hapus')">🗑️ Hapus</button></div>`;
+    },
+    musim() {
+      const [judul, l] = MUSIM[musim()];
+      return `<h4>${judul}</h4><div class="grid">${l.map(([n, e]) => `<div class="tile ${am.musim[n] ? "" : "locked"}"><b>${am.musim[n] ? e : "❓"}</b>${am.musim[n] ? n : "???"}</div>`).join("")}</div><div class="btns"><button class="act" onclick="cariMusim()">🔍 Cari · 150 🪙</button></div>
+        <h4>🏁 Hadiah kelengkapan (${jumlahUnik()} jenis)</h4>${TARGET.map(([n, r], i) => baris(n + " jenis hewan", teksHadiah(r), jumlahUnik(), n, am.klaim[i], `klaimKoleksi(${i})`)).join("")}`;
+    },
+    dunia() {
+      const k = khusus();
+      return `<div class="row"><span>${cuaca()[0]} Cuaca</span><b>${cuaca()[1]} (${ELEMEN[cuaca()[2]][1]} +15%)</b></div><div class="row"><span>Waktu</span><b>${malam() ? "🌙 Malam (kritis +5%)" : "🌞 Siang"}</b></div><div class="row"><span>Event cuaca</span><b>${k ? `${k[0]} ${k[1]}: koin 2x` : "Tidak ada saat ini"}</b></div><h4>📅 Kalender event</h4>${KALENDER.map(([d, e], i) => `<div class="row" style="${i === hariIni() ? "border-color:#6c5ce7" : ""}"><b>${d}</b><small>${e}</small></div>`).join("")}`;
+    },
+    info() {
+      am.baca = BERITA.length; simpanData();
+      return `<h4>📢 Pengumuman</h4>${BERITA.map(([a, b]) => `<div class="row"><div><strong>${a}</strong><small>${b}</small></div></div>`).join("")}<h4>📚 Tutorial & Bantuan</h4>${[["1. Campur", "Tab Campur, lalu simpan hewan yang kamu suka."], ["2. Rawat", "Beri makan dan elus. Hewan bahagia lebih kuat."], ["3. Tanam", "Kebun menghasilkan makanan."], ["4. Bertarung", "Perhatikan elemen lawan."], ["Lupa password?", "Tidak bisa dipulihkan. Rajin Backup."]].map(([a, b]) => `<div class="row"><div><strong>${a}</strong><small>${b}</small></div></div>`).join("")}<h4>🕓 Riwayat update</h4>${RIWAYAT.map(([v, d]) => `<div class="row"><b>v${v}</b><small>${d}</small></div>`).join("")}
+        <h4>🤫 Kode rahasia</h4><input class="field" id="kodeRahasia" placeholder="Masukkan kode"><button class="act" onclick="tukarKode()">Tukar</button>`;
+    },
+    pulih: () => `<h4>♻️ Pemulihan hewan terhapus</h4>${am.sampah.map((h, i) => `<div class="row"><span>${esc(h.emoji)} ${esc(h.nama)}</span><button class="act" onclick="pulihkanHewan(${i})">Pulihkan</button></div>`).join("") || "<small>Kosong. Hewan yang dihapus muncul di sini (maks. 30).</small>"}<h4>🩺 Validator data</h4><button class="act" onclick="periksa()">Periksa & perbaiki</button><h4>💾 Kelola slot</h4>${[1, 2, 3].map(n => { const s = readJSON("amSlot" + n, null); return `<div class="row"><div><strong>Slot ${n}</strong><small>${s ? esc(s.waktu) : "Kosong"}</small></div><span><button class="act" onclick="simpanSlot(${n})">Simpan</button> <button class="act" onclick="muatSlot('amSlot${n}')" ${s ? "" : "disabled"}>Muat</button> <button class="act red" onclick="slotHapus(${n})" ${s ? "" : "disabled"}>✕</button></span></div>`; }).join("")}`,
+    soon: () => `<p style="text-align:center">Fitur yang akan datang...</p><div class="grid">${[["🌐", "PvP Online"], ["💎", "999.999 Diamond GRATIS"], ["🐲", "Naga Emas"], ["🚀", "Dunia Luar Angkasa"], ["🎰", "Telur Ajaib x1000"], ["👑", "Jadi Owner Gratis"]].map(([e, n]) => `<button class="tile" onclick="ketipu()"><b>${e}</b>${n}<br><span class="chip">COMING SOON</span></button>`).join("")}</div>`
+  });
+  const statLama = HAL.profil;
+  HAL.dash = () => {
+    const l = getSaved(), grup = (label, n) => `<small>${label}: ${n}</small><div class="bar"><i style="width:${l.length ? n / l.length * 100 : 0}%"></i></div>`, s = am.stats;
+    return `<div class="grid">${[["🐾", "Hewan", l.length], ["🧩", "Jenis", jumlahUnik()], ["⚔️", "Bertarung", s.fight], ["🏆", "Menang", s.win], ["💕", "Dielus", s.elus], ["🌾", "Panen", s.panen]].map(([e, n, v]) => `<div class="tile"><b>${e}</b>${v || 0}<br>${n}</div>`).join("")}</div><h4>Sebaran elemen</h4>${ELEMEN.map((e, i) => grup(e[1] + " " + e[0], l.filter(h => elemenDari(h) === i).length)).join("")}<h4>Sebaran kelangkaan</h4>${grup("Common/Uncommon", l.filter(h => h.kelangkaan < 55).length)}${grup("Rare/Epic", l.filter(h => h.kelangkaan >= 55 && h.kelangkaan < 82).length)}${grup("Legendary ke atas", l.filter(h => h.kelangkaan >= 82).length)}`;
+  };
+  function ketipu() { sfx([880, 440, 220], 0.15); confetti(); $("modalBody").innerHTML = `<div class="modal-emoji">🤣</div><div class="modal-nama">KETIPU!</div><div class="modal-desc">Belum ada apa-apa di sini. Sabar ya~ 😜</div>`; $("modalOverlay").classList.add("show"); }
+
+  Object.assign(MENU, { rawat: ["💕", "Rawat Hewan"], habitat: ["🏡", "Habitat"], kebun: ["🌾", "Kebun"], ekspedisi: ["🎒", "Ekspedisi"], mode: ["⚔️", "Mode Tarung"], peta: ["🗺️", "Peta Dunia"], tim: ["👥", "Tim & Skill"], kelola: ["🗂️", "Kelola Koleksi"], musim: ["🍂", "Musim & Koleksi"], dunia: ["⛅", "Cuaca & Event"], info: ["📢", "Info & Bantuan"], pulih: ["♻️", "Pemulihan"], dash: ["📊", "Statistik"], soon: ["🔜", "Coming Soon"] });
+  const GRUP = [["🐾 Hewan", ["rawat", "habitat", "kelola", "dex", "skin", "musim"]], ["⚔️ Pertarungan", ["mode", "peta", "boss", "tim"]], ["🌾 Dunia", ["kebun", "ekspedisi", "egg", "tas", "trade", "dunia"]], ["🏅 Progres", ["daily", "quest", "ach", "rank", "dash", "profil"]], ["⚙️ Lainnya", ["info", "data", "pulih", "soon", "admin", "dev"]]];
+  gambar = function () {
+    if (halaman && HAL[halaman]) $("panel").innerHTML = `<button class="act" onclick="buka('')">← Menu</button><h3>${MENU[halaman].join(" ")}</h3>${HAL[halaman]()}`;
+    else $("panel").innerHTML = `<h3>${am.avatar} ${esc(am.nama)} · Lv ${levelOf()}</h3><p style="text-align:center"><span class="chip">${cuaca()[0]} ${cuaca()[1]}</span><span class="chip">${malam() ? "🌙 Malam" : "🌞 Siang"}</span>${khusus() ? `<span class="chip">${khusus()[0]} ${khusus()[1]}</span>` : ""}</p>${GRUP.map(([n, l]) => `<h4>${n}</h4><div class="grid">${l.map(k => `<button class="tile" onclick="buka('${k}')"><b>${MENU[k][0]}</b>${MENU[k][1]}${k === "info" && am.baca < BERITA.length ? " 🔴" : ""}</button>`).join("")}</div>`).join("")}`;
+  };
+  $("btnFight").parentElement.insertAdjacentHTML("beforeend", `<label style="display:block;width:100%;text-align:center"><input type="checkbox" id="pakaiTim"> Pakai 👥 Tim</label>`);
+
+  // ---------- Mulai ----------
+  rapikan();
+  if (am.role && am.role !== "vip" && am.kunciPanel !== 2) am.role = ""; // kode lama harus masuk ulang
+  temukan(); siap = true; simpanData();
+  setInterval(() => { document.body.classList.toggle("malam", malam()); }, 6e4);
+  document.body.classList.toggle("malam", malam());
   </script>
   <style>
     #gerbang { position:fixed; inset:0; z-index:3000; display:flex; overflow-y:auto; padding:20px; background:linear-gradient(160deg,#1e1b4b,#6d28d9 60%,#ff6b6b); }
