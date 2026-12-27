@@ -325,7 +325,7 @@
     <div class="saved-actions">
       <button class="btn-import" id="btnImport" onclick="document.getElementById('fileImport').click()">⬆️ Import Animals</button>
       <button class="btn-hapus-semua" id="btnHapusSemua" onclick="hapusSemua()">🗑️ Delete All</button>
-      <input type="file" id="fileImport" accept=".anml,.json" onchange="importData(event)">
+      <input type="file" id="fileImport" onchange="importData(event)">
       <input type="file" id="fileImportCoins" accept=".json,.txt" style="display:none" onchange="importCoins(event)">
       <input type="file" id="fileImportDiamonds" accept=".json,.txt" style="display:none" onchange="importDiamonds(event)">
     </div>
@@ -1838,7 +1838,7 @@
   function simpanSlot(n) { if (writeJSON("amSlot" + n, { waktu: new Date().toLocaleString("id-ID"), data: potret() })) { gambar(); showToast("💾 Tersimpan di slot " + n); } }
   function muatSlot(k) { const s = readJSON(k, null); if (s && confirm("Muat data ini? Progres sekarang akan diganti.")) pulihkan(s.data); }
   function unduh(nama, isi) {
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([isi], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([isi], { type: nama.endsWith(".anml") ? "application/octet-stream" : "application/json" }));
     a.download = nama; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   const backup = () => unduh(`animal-mixer-backup-${hari()}.json`, JSON.stringify(potret()));
