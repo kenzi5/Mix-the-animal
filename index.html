@@ -1990,7 +1990,7 @@
   </script>
   <style>
     .scene { position:relative; border-radius:18px; min-height:150px; padding:12px; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:center; gap:8px; font-size:2rem; color:#fff; }
-    body.malam { filter:saturate(.85) brightness(.9); }
+    body.malam::after { content:""; position:fixed; inset:0; z-index:800; pointer-events:none; background:rgba(20,20,70,.16); }
     .chip { display:inline-block; padding:3px 10px; border-radius:20px; background:rgba(128,128,128,.18); font-size:.8rem; margin:2px; }
     .pet { font-size:5rem; background:none; border:none; cursor:pointer; display:block; margin:0 auto; }
     .pet:active { transform:scale(1.25) rotate(-6deg); }
@@ -2352,6 +2352,114 @@
   temukan(); siap = true; simpanData();
   setInterval(() => { document.body.classList.toggle("malam", malam()); }, 6e4);
   document.body.classList.toggle("malam", malam());
+  </script>
+  <style>
+    /* ===== EFEK KEREN ===== */
+    #splash { position:fixed; inset:0; z-index:4000; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; background:radial-gradient(circle at 50% 40%,#7c3aed,#1e1b4b 70%); color:#fff; font-size:2rem; font-weight:700; pointer-events:none; animation:hilang .5s 1.3s forwards; }
+    #splash b { font-size:6rem; animation:lompat .7s ease-in-out infinite alternate; }
+    @keyframes hilang { to { opacity:0; visibility:hidden; } }
+    @keyframes lompat { to { transform:translateY(-22px) scale(1.1); } }
+    h1 { background:linear-gradient(90deg,#ff006e,#8338ec,#3a86ff,#00b894,#ffbe0b,#ff006e); background-size:300% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; text-shadow:none; animation:geser 6s linear infinite,wobble 4s ease-in-out infinite; }
+    @keyframes geser { to { background-position:300% 0; } }
+    #xpBar { max-width:340px; margin:8px auto 14px; display:flex; align-items:center; gap:8px; padding:6px 12px; border-radius:20px; background:rgba(30,27,75,.85); color:#fff; font-size:.8rem; font-weight:700; }
+    #xpBar .bar { flex:1; margin:0; } #xpBar .bar i { background:linear-gradient(90deg,#ffbe0b,#ff006e); transition:width .5s; }
+    .saved-card { position:relative; overflow:hidden; transition:transform .15s; } .saved-card:active { transform:scale(.95); }
+    .saved-card.kilau::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.75) 50%,transparent 65%); transform:translateX(-120%); animation:kilau 2.8s ease-in-out infinite; }
+    @keyframes kilau { 60%,100% { transform:translateX(120%); } }
+    #panel .tile { animation:muncul .35s backwards; box-shadow:0 4px 0 rgba(0,0,0,.12); background:linear-gradient(160deg,rgba(255,255,255,.18),rgba(124,58,237,.12)); }
+    #panel .tile:active { transform:translateY(3px) scale(.96); box-shadow:none; }
+    @keyframes muncul { from { opacity:0; transform:translateY(14px) scale(.9); } }
+    .percik { position:fixed; z-index:2600; pointer-events:none; font-size:14px; animation:percik .6s ease-out forwards; }
+    @keyframes percik { to { transform:translate(var(--x),var(--y)) scale(.2) rotate(180deg); opacity:0; } }
+    .stage { position:relative; overflow:hidden; }
+    .stage.guncang { animation:guncang .25s linear; }
+    @keyframes guncang { 25% { transform:translate(-8px,3px); } 50% { transform:translate(7px,-3px); } 75% { transform:translate(-4px,2px); } }
+    .tebas { position:absolute; top:35%; font-size:2.6rem; pointer-events:none; animation:tebas .35s forwards; }
+    @keyframes tebas { from { transform:scale(.3) rotate(-60deg); } to { transform:scale(1.6) rotate(30deg); opacity:0; } }
+    .spanduk { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:2.3rem; font-weight:700; letter-spacing:3px; background:rgba(0,0,0,.45); color:#ffd166; text-shadow:0 0 20px #ff006e; animation:spanduk .5s cubic-bezier(.2,2,.4,1) backwards,hilang .5s 1.8s forwards; }
+    .spanduk.kalah { color:#dfe6e9; text-shadow:0 0 16px #000; }
+    @keyframes spanduk { from { transform:scale(3); opacity:0; } }
+    #kilat { position:fixed; inset:0; z-index:2400; pointer-events:none; animation:hilang .7s forwards; }
+    .coin-badge.denyut,.diamond-badge.denyut { animation:denyut .4s; }
+    @keyframes denyut { 50% { transform:scale(1.25); } }
+    #langit { position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; }
+    #langit i { position:absolute; font-style:normal; animation:jatuh linear infinite; }
+    #langit i.bintang { animation:kedip 2s ease-in-out infinite alternate; }
+    @keyframes jatuh { from { transform:translateY(-10vh); } to { transform:translateY(110vh); } }
+    @keyframes kedip { from { opacity:.15; } to { opacity:1; } }
+    body.no-fx #splash, body.no-fx #langit, body.no-fx .percik, body.no-fx #kilat, body.no-fx .spanduk { display:none; }
+  </style>
+  <script>
+  // ================== EFEK KEREN ==================
+  const efek = () => am.fx && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (efek()) { document.body.insertAdjacentHTML("beforeend", `<div id="splash"><b>🐾</b>Animal Mixer</div>`); setTimeout(() => $("splash")?.remove(), 2000); }
+
+  // Bar level di atas
+  $("appSubtitle").insertAdjacentHTML("afterend", `<div id="xpBar"><span></span><div class="bar"><i></i></div><span></span></div>`);
+  function perbaruiXp() { const [a, b] = $("xpBar").querySelectorAll("span"); a.textContent = "Lv " + levelOf(); b.textContent = (am.xp % 100) + "/100"; $("xpBar").querySelector("i").style.width = (am.xp % 100) + "%"; }
+  const catat3 = catat; catat = (k, n) => { catat3(k, n); perbaruiXp(); }; perbaruiXp();
+
+  // Percikan saat tombol diketuk
+  function percik(x, y, n = 6) {
+    if (!efek()) return;
+    for (let i = 0; i < n; i++) {
+      const e = document.createElement("span"), s = Math.PI * 2 * i / n;
+      e.className = "percik"; e.textContent = acak(["✨", "⭐", "💫"]);
+      e.style.cssText = `left:${x - 7}px;top:${y - 7}px;--x:${Math.cos(s) * 40}px;--y:${Math.sin(s) * 40}px`;
+      document.body.appendChild(e); setTimeout(() => e.remove(), 650);
+    }
+  }
+  document.addEventListener("pointerdown", e => { if (e.target.closest("button,.saved-card")) percik(e.clientX, e.clientY); });
+
+  // Kartu langka berkilau
+  function kilaukan() { const l = getSaved(); document.querySelectorAll("#savedList .saved-card").forEach(c => { const h = l.find(x => c.getAttribute("onclick").includes(`'${x.id}'`)); if (h && h.kelangkaan >= 70) c.classList.add("kilau"); }); }
+  new MutationObserver(kilaukan).observe($("savedList"), { childList: true }); kilaukan();
+
+  // Kilatan warna saat hasil campuran langka
+  const campur3 = campurHewan;
+  campurHewan = function () {
+    campur3();
+    const k = currentHybrid.kelangkaan;
+    if (k < 70 || !efek() || !mixBusy) return;
+    const d = document.createElement("div"); d.id = "kilat";
+    d.style.background = `radial-gradient(circle,${getRarityInfo(k).color},transparent 70%)`;
+    document.body.appendChild(d); setTimeout(() => d.remove(), 800);
+    sfx([523, 659, 784, 1047, 1319], 0.07);
+  };
+
+  // Arena: tebasan, guncangan, spanduk menang/kalah
+  const panggung = document.querySelector(".stage");
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => {
+    if (n.className !== "dmg" || !efek()) return;
+    const sasaran = m.target, s = document.createElement("span");
+    s.className = "tebas"; s.textContent = acak(["💥", "⚡", "🔥", "✴️"]);
+    s.style.left = sasaran.id === "fEn" ? "68%" : "14%";
+    panggung.appendChild(s); setTimeout(() => s.remove(), 400);
+    panggung.classList.remove("guncang"); void panggung.offsetWidth; panggung.classList.add("guncang");
+  }))).observe(panggung, { childList: true, subtree: true });
+  const main3 = playBattle;
+  playBattle = (me, enemy, events, maxMy, maxEn, won, done) => {
+    panggung.querySelector(".spanduk")?.remove();
+    main3(me, enemy, events, maxMy, maxEn, won, () => {
+      done();
+      const d = document.createElement("div"); d.className = "spanduk" + (won ? "" : " kalah"); d.textContent = won ? "MENANG!" : "KALAH";
+      panggung.appendChild(d); setTimeout(() => d.remove(), 2400);
+    });
+  };
+
+  // Lencana koin & diamond berdenyut saat berubah
+  ["coinDisplay", "diamondDisplay"].forEach(id => new MutationObserver(() => { const e = $(id); e.classList.remove("denyut"); void e.offsetWidth; e.classList.add("denyut"); }).observe($(id), { childList: true }));
+
+  // Langit: bintang saat malam, hujan/bunga sesuai cuaca
+  document.body.insertAdjacentHTML("beforeend", `<div id="langit"></div>`);
+  function langit() {
+    const c = cuaca()[1], jatuh = { "Hujan": "💧", "Badai": "💧", "Berpasir": "🍂", "Musim semi": "🌸" }[c];
+    let html = "";
+    if (malam()) for (let i = 0; i < 28; i++) html += `<i class="bintang" style="left:${Math.random() * 100}%;top:${Math.random() * 100}%;font-size:${6 + Math.random() * 10}px;animation-delay:-${Math.random() * 2}s">⭐</i>`;
+    if (jatuh) for (let i = 0; i < 18; i++) html += `<i style="left:${Math.random() * 100}%;top:0;font-size:${9 + Math.random() * 10}px;opacity:.55;animation-duration:${c === "Badai" ? 1.5 : 4 + Math.random() * 5}s;animation-delay:-${Math.random() * 8}s">${jatuh}</i>`;
+    $("langit").innerHTML = html;
+  }
+  langit(); setInterval(langit, 6e5);
   </script>
   <style>
     #gerbang { position:fixed; inset:0; z-index:3000; display:flex; overflow-y:auto; padding:20px; background:linear-gradient(160deg,#1e1b4b,#6d28d9 60%,#ff6b6b); }
