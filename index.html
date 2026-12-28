@@ -2656,13 +2656,14 @@
   function perintah() {
     if (!isAdm()) return;
     const [c, a, b] = ke("cmd").trim().toLowerCase().split(/\s+/), n = angka(b ?? a, 0, 1e9);
-    let out = "Perintah: coins N · diamonds N · xp N · luck N · rp N · item essence|potion|egg|ticket N · stats · notif clear";
+    let out = "Perintah: coins N · diamonds N · xp N · luck N · rp N · token N · item essence|potion|egg|ticket N · stats · notif clear";
     if (c === "coins") { setCoins(n); out = "Koin = " + n; }
     else if (c === "diamonds") { setDiamonds(n); out = "Diamond = " + n; }
     else if (c === "xp") { am.xp = n; out = "XP = " + n; }
     else if (c === "luck") { am.luck = Math.min(50, Math.floor(n)); out = "Luck = " + am.luck; }
     else if (c === "rp") { am.rp = Math.min(99999, n); out = "RP = " + am.rp; }
     else if (c === "item" && Object.hasOwn(am.items, a)) { am.items[a] = n; out = a + " = " + n; }
+    else if (c === "token" && am.v4) { am.v4.token = Math.floor(n); out = "Token = " + am.v4.token; }
     else if (c === "stats") out = JSON.stringify(am.stats);
     else if (c === "notif" && a === "clear") { am.notif = []; out = "Notifikasi dihapus"; }
     simpanData(); perbaruiXp(); $("cmdOut").textContent = "> " + ke("cmd") + "\n" + out + "\n" + $("cmdOut").textContent;
