@@ -2702,6 +2702,280 @@
   RIWAYAT.unshift(["3.0", "Lab hewan, rebirth, biome, pasar, spin, creator"]);
   </script>
   <style>
+    #evo { position:fixed; inset:0; z-index:2800; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(circle,#fff 0,#a78bfa 30%,#1e1b4b 75%); color:#fff; font-size:1.6rem; font-weight:700; text-align:center; }
+    #evo b { font-size:6rem; animation:evo 1.8s ease-in-out; }
+    @keyframes evo { 0% { transform:scale(.4); filter:brightness(5); } 60% { transform:scale(1.5) rotate(720deg); filter:brightness(3); } }
+    .peta { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; background:#38bdf8; padding:8px; border-radius:18px; }
+    .peta button { aspect-ratio:1; border:none; border-radius:12px; background:#84cc16; color:#111; font-size:.65rem; cursor:pointer; overflow:hidden; }
+    .peta button b { display:block; font-size:1.6rem; }
+    #foto { width:100%; border-radius:18px; }
+  </style>
+  <script>
+  // ================== UPDATE 4.0 ==================
+  const pet2 = pet; pet = h => { const p = pet2(h); p.lv ||= 0; p.form ||= 0; p.lahir ||= Date.now(); p.acc ??= ""; return p; };
+  const V = am.v4 = Object.assign({}, objek(am.v4));
+  ["token", "rumah", "kampanye", "menara", "warisan", "museum", "musimRank", "rankTerbaik", "portal", "klan", "museumT", "tamat", "menang"].forEach(k => V[k] = Math.floor(angka(V[k], 0, 1e12)));
+  ["kerja", "harian", "calon", "raid", "dunia", "dewa", "foto"].forEach(k => V[k] = Object.assign({}, objek(V[k])));
+  V.legenda = daftar(V.legenda).slice(0, 50).map(x => String(x).slice(0, 60)); V.bg = Math.floor(angka(V.bg, 0, 6));
+  V.rumah = Math.min(5, V.rumah); V.kampanye = Math.min(30, V.kampanye); V.warisan = Math.min(50, V.warisan); V.klan = Math.min(3, V.klan);
+  Object.values(am.pet).forEach(p => { p.form = Math.floor(angka(p.form, 0, 3)); p.lahir = angka(p.lahir, 0, 1e14) || Date.now(); p.acc = AKSESORI_OK(p.acc); });
+  function AKSESORI_OK(a) { return ["👑", "🎩", "🎀", "🕶️", "🧣", "⭐"].includes(a) ? a : ""; }
+  const token = n => { V.token += n; simpanData(); };
+  const harian = (k, maks = 1) => { const x = V.harian[k]; if (!x || x.h !== hari()) V.harian[k] = { h: hari(), n: 0 }; return angka(V.harian[k].n) < maks; };
+  const pakai = k => { harian(k, 1e9); V.harian[k].n++; simpanData(); };
+  const acakAngka = n => Math.floor(Math.random() * n);
+  const pilihanHewan = () => `<select class="field" onchange="pilihan=this.value;gambar()">${opsi(terpilih()?.id)}</select>`;
+  const tombol = (teks, fn, mati) => `<button class="act" onclick="${fn}" ${mati ? "disabled" : ""}>${teks}</button>`;
+  const lajur = (judul, sub, kanan) => `<div class="row"><div><strong>${judul}</strong><small>${sub}</small></div>${kanan}</div>`;
+  const tokenKu = () => `<p style="text-align:center"><span class="chip">⭐ Token: ${V.token}</span></p>`;
+
+  // ---------- Umur, pertumbuhan, bentuk evolusi ----------
+  const umur = p => Math.floor((Date.now() - (p.lahir || Date.now())) / 864e5);
+  const tahap = p => { const u = umur(p); return u < 1 ? ["🍼 Bayi", 1] : u < 3 ? ["🧒 Anak", 1.03] : u < 7 ? ["🧑 Remaja", 1.06] : ["🧓 Dewasa", 1.1]; };
+  const BENTUK = ["Normal", "🔥 Elemental", "🏺 Kuno", "💫 Ultimate"];
+  const tim3 = susunTim;
+  susunTim = me => {
+    const a = tim3(me), p = pet(me), m = tahap(p)[1] * [1, 1.2, 1.45, 1.8][p.form || 0] * (1 + V.warisan * 0.01);
+    Object.keys(a.stats).forEach(k => a.stats[k] *= m); a.ult = p.form >= 2;
+    if (p.acc) a.emoji = p.acc + a.emoji;
+    return a;
+  };
+  const hitung2 = hitung;
+  hitung = (me, enemy, my, en) => {
+    if (!me.ult) return hitung2(me, enemy, my, en);
+    const dmg = Math.round(me.stats.kekuatan * 2.5), r = hitung2(me, enemy, my, en - dmg);
+    r.events.unshift([true, dmg, en - dmg]); r.log.unshift(`💫 ULTIMATE ${me.nama}! -${dmg}`); return r;
+  };
+  function animEvo(emoji, teks) {
+    if (!efek()) return;
+    const d = document.createElement("div"); d.id = "evo"; d.innerHTML = `<b>${esc(emoji)}</b>${esc(teks)}`;
+    document.body.appendChild(d); sfx([262, 330, 392, 523, 659, 784, 1047], 0.18); setTimeout(() => { d.remove(); confetti(); }, 2000);
+  }
+  const evo2 = evolusi;
+  evolusi = id => { const lama = cariHewan(id)?.level || 0; evo2(id); const h = cariHewan(id); if ((h.level || 0) > lama) animEvo(h.emoji, "EVOLUSI " + "⭐".repeat(h.level)); };
+  function evoLanjut() {
+    const h = terpilih(), p = pet(h), n = p.form + 1, biaya = [0, 20, 60, 150][n];
+    if (n > 3 || (h.level || 0) < 3) return showToast("Evolusikan sampai ⭐⭐⭐ dulu");
+    if (V.token < biaya) return showToast(`Butuh ${biaya} ⭐ Token`);
+    V.token -= biaya; p.form = n; simpanData(); gambar(); animEvo(h.emoji, BENTUK[n] + " " + h.nama);
+  }
+
+  // ---------- Keluarga (genetika) ----------
+  const kawin2 = kawin;
+  kawin = () => {
+    const a = cariHewan($("brA").value), b = cariHewan($("brB").value), n = am.sarang.length;
+    kawin2();
+    if (am.sarang.length > n) { V.calon[am.sarang.at(-1).siap] = { a: a.id, b: b.id, na: a.nama, nb: b.nama }; simpanData(); gambar(); }
+  };
+  const anak2 = ambilAnak;
+  ambilAnak = i => {
+    const s = am.sarang[i]; if (!s || Date.now() < s.siap) return; const c = V.calon[s.siap];
+    anak2(i);
+    if (!c) return;
+    const list = getSaved(), anak = list[0], a = cariHewan(c.a), b = cariHewan(c.b);
+    if (a && b) Object.keys(anak.stats).forEach(k => anak.stats[k] = Math.max(anak.stats[k], Math.round(((a.stats?.[k] || 0) + (b.stats?.[k] || 0)) * 0.45)));
+    pet(anak).ortu = [String(c.na), String(c.nb)]; delete V.calon[s.siap]; setSaved(list); simpanData(); gambar();
+  };
+
+  // ---------- Sekolah, kerja, rumah ----------
+  const KERJA = { petani: ["🌾 Petani", 12], penjaga: ["🛡️ Penjaga", 15], koki: ["🍳 Koki", 18], artis: ["🎤 Artis", 22] };
+  function sekolah() {
+    const h = terpilih(); if (!harian("sek" + h.id)) return showToast("Sudah sekolah hari ini"); if (!bayar({ coins: 50 })) return;
+    const l = getSaved(), x = l.find(y => y.id === h.id); x.stats.kecerdasan = Math.min(9999, x.stats.kecerdasan + 3); x.stats.kecepatan = Math.min(9999, x.stats.kecepatan + 1);
+    pakai("sek" + h.id); setSaved(l); gambar(); showToast("🎓 " + x.nama + " makin pintar");
+  }
+  function kerja(j) { const h = terpilih(); if (V.kerja[h.id]) return showToast("Sudah bekerja"); if (Object.keys(V.kerja).length >= V.rumah + 1) return showToast("Rumah penuh. Upgrade dulu."); V.kerja[h.id] = { j, t: Date.now() }; simpanData(); gambar(); }
+  const gaji = x => KERJA[x.j] ? Math.floor(Math.min(8, (Date.now() - angka(x.t, 0, 1e14)) / 36e5) * KERJA[x.j][1]) : 0;
+  function ambilGaji(id) { const x = V.kerja[id]; if (!x || !Object.hasOwn(V.kerja, id)) return; const c = gaji(x); delete V.kerja[id]; if (c > 0 && cariHewan(id)) addCoins(c); simpanData(); showToast("💼 +" + c + " 🪙"); gambar(); }
+  function upRumah() { if (V.rumah >= 5 || !bayar({ coins: 400 * (V.rumah + 1) })) return; V.rumah++; simpanData(); gambar(); confetti(); }
+
+  // ---------- Festival, pedagang rahasia, mini game ----------
+  const FESTIVAL = [["🎆 Festival Kembang Api"], ["🏮 Festival Lampion"], ["🍉 Festival Panen"], ["🎭 Festival Topeng"]];
+  const fest = () => FESTIVAL[Math.floor(Date.now() / 6048e5) % 4][0];
+  function ikutFestival() { if (!harian("fest")) return; pakai("fest"); token(5); hadiah({ coins: 100 }); confetti(); showToast(fest() + ": +5 ⭐ +100 🪙"); gambar(); }
+  const pedagangAda = () => jamKe() % 3 === 0;
+  const DAGANGAN = [["🧬 5 Essence", 8, { essence: 5 }], ["🎟️ 3 Tiket", 8, { ticket: 3 }], ["💎 10 Diamond", 20, { diamonds: 10 }], ["🥚 5 Telur", 15, { egg: 5 }]];
+  function beliRahasia(i) { const [, c, r] = DAGANGAN[i]; if (!pedagangAda() || !harian("dag" + i)) return; if (V.token < c) return showToast("Token kurang"); V.token -= c; pakai("dag" + i); hadiah(r); gambar(); }
+  let kotak = null, ketuk = null;
+  function menangGame() { if (harian("game", 10)) { pakai("game"); token(2); showToast("🎉 Menang! +2 ⭐"); } else showToast("🎉 Menang! (batas token harian habis)"); sfx([523, 784]); }
+  function tebakKotak(i) { if (kotak === null) kotak = acakAngka(3); if (i === kotak) menangGame(); else showToast("😅 Kosong, ada di kotak " + (kotak + 1)); kotak = null; }
+  function suit(i) { const k = acakAngka(3), s = ["🪨", "📄", "✂️"]; if (i === k) return showToast("Seri! " + s[k]); if ((i - k + 3) % 3 === 1) menangGame(); else showToast("Kalah, lawan " + s[k]); }
+  function tapCepat() {
+    if (!ketuk) { ketuk = { n: 0 }; setTimeout(() => { if (ketuk.n >= 25) menangGame(); else showToast(`Cuma ${ketuk.n} ketukan, butuh 25`); ketuk = null; if ($("tapBtn")) $("tapBtn").textContent = "Mulai"; }, 5000); }
+    ketuk.n++; $("tapBtn").textContent = "Ketuk! " + ketuk.n;
+  }
+
+  // ---------- Studio foto, kustomisasi, latar ----------
+  const LATAR = ["", "linear-gradient(160deg,#0f172a,#1e3a8a)", "linear-gradient(160deg,#fbc2eb,#a6c1ee)", "linear-gradient(160deg,#134e5e,#71b280)", "linear-gradient(160deg,#ff512f,#f09819)", "linear-gradient(160deg,#000,#434343)", "linear-gradient(160deg,#41295a,#2f0743)"];
+  function latar(i = V.bg) { V.bg = i; if (LATAR[i]) document.body.style.setProperty("background", LATAR[i] + " fixed", "important"); else document.body.style.removeProperty("background"); simpanData(); }
+  function lukis() {
+    const c = $("foto"); if (!c) return; const x = c.getContext("2d"), h = terpilih(), p = pet(h), w = $("fotoBg").value.split(",");
+    const g = x.createLinearGradient(0, 0, 600, 600); g.addColorStop(0, w[0]); g.addColorStop(1, w[1]); x.fillStyle = g; x.fillRect(0, 0, 600, 600);
+    x.textAlign = "center"; x.fillStyle = "#fff"; x.font = "170px sans-serif"; x.fillText(h.emoji, 300, 340, 560);
+    if (p.acc) { x.font = "90px sans-serif"; x.fillText(p.acc, 300, 170); }
+    x.font = "bold 46px sans-serif"; x.fillText(h.nama, 300, 470, 560); x.font = "26px sans-serif"; x.fillText("Animal Mixer · " + am.nama, 300, 540, 560);
+  }
+  async function simpanFoto() {
+    const url = $("foto").toDataURL("image/png"), nama = "animal-" + Date.now() + ".png";
+    try {
+      if (window.Capacitor) { const { Filesystem, Share } = Capacitor.Plugins; const f = await Filesystem.writeFile({ path: nama, data: url.split(",")[1], directory: "CACHE" }); await Share.share({ title: nama, files: [f.uri] }); }
+      else { const a = document.createElement("a"); a.href = url; a.download = nama; document.body.appendChild(a); a.click(); a.remove(); }
+    } catch (e) { showToast("Batal atau gagal menyimpan foto"); }
+  }
+  function aksesori(a) { pet(terpilih()).acc = AKSESORI_OK(a); simpanData(); gambar(); }
+  function gantiNama() { const n = $("namaBaru").value.trim().slice(0, 40); if (n.length < 2) return; const h = terpilih(), l = getSaved(); l.find(y => y.id === h.id).nama = n; setSaved(l); gambar(); }
+
+  // ---------- Pertarungan baru ----------
+  function jagoan() { if (battleBusy) return null; const h = petarungPilih(); if (!h) return null; return susunTim(h); }
+  function duel(musuh, onEnd) { const h = petarungPilih(); if (h && !battleBusy) tarung(h, musuh, won => { catat("fight"); if (won) catat("win"); return onEnd(won); }); }
+  const CERITA = ["Desa diserang!", "Jejak di hutan", "Jembatan putus", "Gua bergema", "Raja mulai bangun"];
+  function kampanye() {
+    if (V.kampanye >= 30) return showToast("Kampanye sudah tamat"); const n = V.kampanye + 1;
+    duel(lawan(n === 30 ? "RAJA AKHIR" : "Penjaga " + n, n === 30 ? "👿" : ["🐺", "🦂", "🐊", "🦍", "🐲"][n % 5], 0.5 + n * 0.14), won => {
+      if (!won) return "💀 Tahap gagal"; V.kampanye = n; token(n % 5 === 0 ? 8 : 2); const c = upah(20 + n * 5);
+      if (n === 30) setTimeout(tamat, 2500);
+      return `📖 Tahap ${n} selesai! +${c} 🪙`;
+    });
+  }
+  function lawanAkhir() {
+    if (V.kampanye < 30 && am.boss < 5) return showToast("Kalahkan boss terakhir dulu");
+    duel(lawan("RAJA AKHIR", "👿", 6), won => { if (!won) return "👿 Raja Akhir masih berkuasa"; V.menang++; token(10); return `👑 Raja Akhir kalah lagi! +${upah(300)} 🪙 +10 ⭐`; });
+  }
+  function tamat() {
+    V.tamat = 1; simpanData(); confetti();
+    $("modalBody").innerHTML = `<div class="modal-emoji">🌅</div><div class="modal-nama">THE END?</div><div class="modal-desc">Raja Akhir tumbang. Semua hewan pulang dengan selamat.<br><br>Tapi ada pintu yang belum terbuka...<br><br><b>Dibuat oleh kenzi, grok & Claude</b><br>Terima kasih sudah bermain, ${esc(am.nama)}!</div>`;
+    $("modalOverlay").classList.add("show");
+  }
+  function menara() { const n = V.menara + 1; duel(lawan("Lantai " + n, n % 10 === 0 ? "🐲" : "🗿", 0.5 + n * 0.12), won => { if (!won) return "🗼 Berhenti di lantai " + V.menara; V.menara = n; token(n % 10 === 0 ? 15 : 1); return `🗼 Lantai ${n} takluk! +${upah(10 + n * 2)} 🪙`; }); }
+  // Raid & World Boss: HP boss tersimpan, diserang berkali-kali
+  const RAID = { raid: ["🦖", "Raid Boss", 6000, 3, { diamonds: 20, essence: 5 }, () => hari()], dunia: ["🌋", "World Boss", 60000, 5, { diamonds: 80, egg: 5 }, () => "m" + Math.floor(Date.now() / 6048e5)] };
+  function status(k) { const s = RAID[k][5](); if (V[k].s !== s) V[k] = { s, hp: RAID[k][2], n: 0, klaim: false, h: hari() }; if (V[k].h !== hari()) Object.assign(V[k], { h: hari(), n: 0 }); V[k].hp = angka(V[k].hp, 0, RAID[k][2]); return V[k]; }
+  function serbu(k) {
+    const [e, nama, total, maks, r] = RAID[k], s = status(k); if (s.hp <= 0 || s.n >= maks) return showToast("Kesempatan habis atau boss sudah kalah");
+    const me = jagoan(); if (!me) return; const musuh = lawan(nama, e, k === "raid" ? 2 : 3.5), hasil = hitung(me, musuh, hpMaks(me), s.hp), awal = s.hp;
+    s.n++; s.hp = Math.max(0, hasil.enHP); const luka = awal - s.hp;
+    if (k === "dunia") s.hp = Math.max(0, s.hp - 2000 - acakAngka(3000)); // bantuan trainer komputer
+    let pesan = `⚔️ Kamu memberi ${luka} damage. Sisa HP ${s.hp}`;
+    if (s.hp <= 0 && !s.klaim) { s.klaim = true; hadiah(r); token(20); pesan = `🏆 ${nama} tumbang! ${teksHadiah(r)} +20 ⭐`; }
+    hasil.won = s.hp <= 0; catat("fight"); animasi(me, musuh, hasil, hpMaks(me), total, pesan);
+  }
+  const KLAN = [["🦁", "Klan Singa"], ["🐉", "Klan Naga"], ["🦅", "Klan Elang"], ["🐺", "Klan Serigala"]];
+  function pilihKlan(i) { V.klan = i; simpanData(); gambar(); }
+  function perangKlan() {
+    if (!harian("klan")) return showToast("Perang klan sekali sehari"); const me = jagoan(); if (!me) return; pakai("klan");
+    let menang = 0, akhir; for (let i = 0; i < 3; i++) { const e = lawan(KLAN[(V.klan + 1 + i) % 4][1], KLAN[(V.klan + 1 + i) % 4][0], 0.7 + i * 0.4), r = hitung(me, e, hpMaks(me), hpMaks(e)); if (r.won) menang++; akhir = { e, r }; }
+    if (menang >= 2) { token(10); hadiah({ coins: 250 }); } akhir.r.won = menang >= 2; animasi(me, akhir.e, akhir.r, hpMaks(me), hpMaks(akhir.e), `🛡️ Perang Klan ${menang}-${3 - menang}${menang >= 2 ? " MENANG! +250 🪙 +10 ⭐" : " kalah"}`);
+  }
+  function portal() {
+    if (V.token < 5) return showToast("Butuh 5 ⭐"); const h = petarungPilih(); if (!h) return; V.token -= 5;
+    const dunia = acak(["Neon", "Kristal", "Bayangan", "Permen", "Robot"]), ikon = { Neon: "🌈", Kristal: "💎", Bayangan: "🌑", Permen: "🍭", Robot: "🤖" }[dunia];
+    duel(lawan(h.nama + " " + dunia, ikon + h.emoji, 1 + V.portal * 0.1), won => { if (!won) return "🌀 Kembaranmu lebih kuat"; V.portal++; setTimeout(() => tambahHewan(buatHewan((h.nama + " " + dunia).slice(0, 40), ikon + emo(h)[0], naikLuck(70 + acakAngka(20)), "Multiverse", "Dari semesta " + dunia + ".")), 0); return `🌀 Kembaran dari semesta ${dunia} bergabung!`; });
+  }
+  let rekaman = null;
+  const main5 = playBattle;
+  playBattle = (...a) => { rekaman = a.slice(0, 6); main5(...a); };
+  function ulang() { if (!rekaman || battleBusy) return showToast("Belum ada pertarungan untuk diputar ulang"); bukaTab("arena"); $("battleResult").textContent = "🎬 Tayangan ulang"; main5(...rekaman, () => {}); }
+  function musimRank() {
+    if (am.rankMax < 4 || !confirm("Mulai musim ranked baru? RP kembali ke 0, hadiah rank bisa diraih lagi.")) return;
+    V.rankTerbaik = Math.max(V.rankTerbaik, am.rankMax); V.musimRank++; am.rp = 0; am.rankMax = 0; am.beruntun = 0; simpanData(); gambar(); showToast("🎖️ Musim ranked " + (V.musimRank + 1));
+  }
+  const ranked2 = HAL.ranked;
+  HAL.ranked = () => ranked2() + `<h4>🔁 Main ranked lagi</h4><p><small>Musim ${V.musimRank + 1} · rank terbaik ${RANK[Math.max(V.rankTerbaik, am.rankMax)][1]}. Bisa mulai ulang setelah mencapai Perak.</small></p>${tombol("Mulai musim baru", "musimRank()", am.rankMax < 4)}`;
+  const boss2 = HAL.boss;
+  HAL.boss = () => boss2() + `<h4>👿 Ulangi boss terakhir</h4>${tombol("Lawan Raja Akhir lagi", "lawanAkhir()", V.kampanye < 30 && am.boss < 5)}<p><small>Terbuka setelah mengalahkan boss ke-5 atau menamatkan kampanye. Sudah menang ${V.menang}x.</small></p>`;
+
+  // ---------- Dunia terbuka ----------
+  const TEMPAT = [["🕳️", "Gua Tersembunyi", 2, "Bayang Gua", "🦇"], ["🏛️", "Reruntuhan Kuno", 4, "Golem Purba", "🗿"], ["🏝️", "Pulau Harta", 6, "Parrot Emas", "🦜"], ["🐠", "Dunia Bawah Laut", 8, "Ubur Raja", "🪼"], ["☁️", "Kerajaan Langit", 11, "Domba Awan", "☁️🐑"], ["🌀", "Dimensi Hilang", 15, "Makhluk Hampa", "👁️🌀"]];
+  function datangi(i) {
+    const [ik, n, lv, nama, e] = TEMPAT[i]; if (levelOf() < lv) return showToast("Butuh level " + lv); if (!harian("t" + i)) return showToast("Sudah dijelajahi hari ini"); pakai("t" + i);
+    const r = Math.random();
+    if (r < 0.15 + am.luck * 0.002) { tambahHewan(buatHewan(nama, e, 80 + acakAngka(15), n, "Ditemukan di " + n + ".")); showToast(`${ik} Kamu menemukan ${nama}!`); confetti(); }
+    else if (r < 0.55) { token(3 + i); showToast(`${ik} +${3 + i} ⭐ Token`); }
+    else { const h = { coins: 60 * (i + 1) }; hadiah(h); showToast(`${ik} Harta: ${teksHadiah(h)}`); }
+    gambar();
+  }
+  const PETAK = [["🏡", "Rumah", "rumah"], ["🎓", "Sekolah", "rumah"], ["🗼", "Menara", "tantangan"], ["🏛️", "Museum", "museum"], ["🏪", "Pasar", "pasar"], ["🌾", "Kebun", "kebun"], ["🎪", "Festival", "festival"], ["🌿", "Biome", "jelajahan"], ["🗺️", "Area", "peta"], ["📖", "Kampanye", "tantangan"], ["🎮", "Mini Game", "mini"], ["🌀", "Portal", "tantangan"]];
+
+  // ---------- Dewa, warisan, museum, koleksi ----------
+  const DEWA = [["Dewa Api Ignis", "🔥🐦‍🔥"], ["Dewa Laut Thalas", "🌊🐋"], ["Dewa Langit Astra", "⚡🦅"], ["Dewa Bumi Terra", "⛰️🐘"]];
+  function panggil(i) { const [n, e] = DEWA[i]; if (V.dewa[i]) return; if (V.menara < 10 || V.token < 100) return showToast("Butuh Menara lantai 10 dan 100 ⭐"); V.token -= 100; V.dewa[i] = 1; const h = buatHewan(n, e, 99, "God Beast", "Dewa yang legendaris."); Object.keys(h.stats).forEach(k => h.stats[k] = 130 + acakAngka(30)); tambahHewan(h); animEvo(e, n); gambar(); }
+  function wariskan() { const h = cariHewan($("warisId").value); if (!bolehDipakai(h) || (h.level || 0) < 1) return showToast("Hewan harus sudah ⭐ dan tidak dikunci"); if (V.warisan >= 50 || !confirm(`${h.nama} pensiun selamanya?`)) return; V.warisan++; V.legenda.unshift(h.emoji + " " + h.nama); lepas([h.id]); simpanData(); confetti(); gambar(); }
+  function sumbang() { const h = cariHewan($("musId").value); if (!bolehDipakai(h)) return; if (!confirm(`Sumbangkan ${h.nama} ke museum?`)) return; V.museum++; lepas([h.id]); simpanData(); gambar(); }
+  function tiketMuseum() { if (!V.museum || !harian("mus")) return; pakai("mus"); const r = { coins: Math.min(500, V.museum * 15) }; hadiah(r); showToast("🏛️ " + teksHadiah(r)); gambar(); }
+  const lengkap = () => [["Temukan 50 jenis hewan", Math.min(50, jumlahUnik()), 50], ["6 hewan rahasia", Object.keys(am.secrets).length, 6], ["4 God Beast", Object.keys(V.dewa).length, 4], ["Kampanye tamat", V.kampanye, 30], ["Menara lantai 50", Math.min(50, V.menara), 50]];
+  function klaimLengkap() { if (V.harian.lengkap || lengkap().some(([, a, b]) => a < b)) return; V.harian.lengkap = 1; hadiah({ diamonds: 500, coins: 20000 }); animEvo("🏆", "KOLEKSI SEMPURNA"); gambar(); }
+  const skorAbadi = d => { const v = d.v4 || {}; return angka(d.xp) + angka(v.menara) * 100 + angka(v.kampanye) * 80 + angka(v.warisan) * 200 + angka(d.rebirth) * 1000 + angka(d.prestige) * 6000 + angka(v.menang) * 300; };
+
+  // ---------- Halaman ----------
+  Object.assign(HAL, {
+    pohon() { const h = terpilih(); if (!h) return butuhHewan; const p = pet(h), posisi = (h.level || 0) + p.form;
+      return `${pilihanHewan()}${["Dasar", "⭐ Evolusi I", "⭐⭐ Evolusi II", "⭐⭐⭐ Evolusi III", "🔥 Elemental (+20%) · 20 ⭐", "🏺 Kuno (+45%, jurus Ultimate) · 60 ⭐", "💫 Ultimate Form (+80%) · 150 ⭐"].map((n, i) => `<div class="row" style="${i === posisi ? "border-color:#6c5ce7" : i > posisi ? "opacity:.5" : ""}"><span>${i <= posisi ? "✅" : "🔒"} ${n}</span></div>${i < 6 ? '<div style="text-align:center">⬇️</div>' : ""}`).join("")}${tokenKu()}<div class="btns">${(h.level || 0) < 3 ? tombol("Evolusi", `evolusi('${esc(h.id)}');gambar()`) : tombol("Evolusi lanjut", "evoLanjut()", p.form >= 3)}</div>`; },
+    keluarga() { const h = terpilih(); if (!h) return butuhHewan; const p = pet(h), anak = getSaved().filter(x => am.pet[x.id]?.ortu?.includes(h.nama));
+      return `${pilihanHewan()}<div style="text-align:center;font-size:4rem">${p.acc}${esc(h.emoji)}</div><p style="text-align:center"><span class="chip">🎂 ${umur(p)} hari</span><span class="chip">${tahap(p)[0]}</span><span class="chip">${BENTUK[p.form]}</span></p><h4>👪 Orang tua</h4>${p.ortu ? daftar(p.ortu).map(n => `<div class="row"><span>${esc(n)}</span></div>`).join("") : "<small>Tidak diketahui.</small>"}<h4>👶 Anak</h4>${anak.map(x => `<div class="row"><span>${esc(x.emoji)} ${esc(x.nama)}</span></div>`).join("") || "<small>Belum ada. Kawinkan di Lab Hewan; anak mewarisi stat induk.</small>"}<p><small>Makin tua, makin kuat (sampai +10% setelah 7 hari).</small></p>`; },
+    rumah() { if (!getSaved().length) return butuhHewan; return `${pilihanHewan()}<h4>🎓 Sekolah (50 🪙, sekali sehari)</h4>${tombol("Belajar", "sekolah()")}<h4>💼 Pekerjaan</h4><div class="btns">${Object.entries(KERJA).map(([k, [n, g]]) => tombol(`${n} ${g}/jam`, `kerja('${k}')`)).join("")}</div><h4>🏡 Rumah Lv ${V.rumah} · ${V.rumah + 1} pekerja</h4>${tombol(V.rumah >= 5 ? "Maksimal" : `Upgrade ${400 * (V.rumah + 1)} 🪙`, "upRumah()", V.rumah >= 5)}${Object.entries(V.kerja).map(([id, x]) => lajur(esc(cariHewan(id)?.nama || "Hewan hilang"), KERJA[x.j]?.[0] || "", tombol(`Ambil ${gaji(x)} 🪙`, `ambilGaji('${esc(id)}')`))).join("")}`; },
+    dunia2: () => `<h4>🗺️ Peta dunia</h4><div class="peta">${PETAK.map(([e, n, k]) => `<button onclick="buka('${k}')"><b>${e}</b>${n}</button>`).join("")}</div>${tokenKu()}<h4>Tempat tersembunyi</h4>${TEMPAT.map(([e, n, lv], i) => lajur(`${e} ${levelOf() >= lv ? n : "???"}`, `Level ${lv}+`, tombol("Jelajah", `datangi(${i})`, levelOf() < lv || !harian("t" + i)))).join("")}`,
+    tantangan() { if (!getSaved().length) return butuhHewan; return `${pilihMode()}${tokenKu()}${lajur("📖 Kampanye " + V.kampanye + "/30", V.kampanye < 30 ? CERITA[Math.floor(V.kampanye / 6)] : "Tamat 🌅", tombol("Lanjut", "kampanye()", V.kampanye >= 30))}${lajur("🗼 Infinite Tower", "Lantai " + V.menara, tombol("Naik", "menara()"))}${Object.entries(RAID).map(([k, [e, n, total, maks]]) => { const s = status(k); return lajur(`${e} ${n}`, `HP ${s.hp}/${total} · sisa ${maks - s.n}x${k === "dunia" ? " · mingguan, dibantu komputer" : ""}`, tombol("Serang", `serbu('${k}')`, s.hp <= 0 || s.n >= maks)); }).join("")}${lajur("🌀 Multiverse Portal", "5 ⭐ · lawan kembaranmu", tombol("Masuk", "portal()"))}<h4>🛡️ Clan Battle</h4><div class="btns">${KLAN.map(([e, n], i) => `<button class="act" style="opacity:${V.klan === i ? 1 : .45}" onclick="pilihKlan(${i})">${e} ${n}</button>`).join("")}</div><div class="btns">${tombol("Perang klan", "perangKlan()", !harian("klan"))}</div><h4>🎬 Replay</h4>${tombol("Putar ulang pertarungan terakhir", "ulang()", !rekaman)}<p><small>Semua lawan adalah komputer.</small></p>`; },
+    festival: () => `<h4>${fest()}</h4>${tombol("Ikut festival (+5 ⭐, +100 🪙)", "ikutFestival()", !harian("fest"))}<h4>🕵️ Pedagang rahasia</h4>${tokenKu()}${pedagangAda() ? DAGANGAN.map(([n, c], i) => lajur(n, c + " ⭐", tombol("Beli", `beliRahasia(${i})`, !harian("dag" + i)))).join("") : "<p>Sedang tidak ada. Dia muncul tiap 3 jam sekali, selama 1 jam.</p>"}`,
+    mini: () => `${tokenKu()}<h4>📦 Tebak kotak</h4><div class="btns">${[0, 1, 2].map(i => tombol("📦 " + (i + 1), `tebakKotak(${i})`)).join("")}</div><h4>✊ Suit</h4><div class="btns">${["🪨", "📄", "✂️"].map((e, i) => tombol(e, `suit(${i})`)).join("")}</div><h4>👆 Ketuk cepat (25x dalam 5 detik)</h4><button class="act" id="tapBtn" onclick="tapCepat()">Mulai</button><p><small>Menang +2 ⭐, maksimal 10 kali sehari.</small></p>`,
+    studio() { const h = terpilih(); if (!h) return butuhHewan; setTimeout(lukis);
+      return `${pilihanHewan()}<select class="field" id="fotoBg" onchange="lukis()"><option value="#6d28d9,#ff6b6b">Senja</option><option value="#0c4a6e,#38bdf8">Laut</option><option value="#14532d,#a3e635">Hutan</option><option value="#000000,#4c1d95">Galaksi</option></select><canvas id="foto" width="600" height="600"></canvas><div class="btns">${tombol("📸 Simpan foto", "simpanFoto()")}</div><h4>🎀 Aksesori</h4><div class="btns">${["", "👑", "🎩", "🎀", "🕶️", "🧣", "⭐"].map(a => tombol(a || "✖", `aksesori('${a}')`)).join("")}</div><h4>✏️ Ganti nama</h4><input class="field" id="namaBaru" maxlength="40" value="${esc(h.nama)}">${tombol("Simpan nama", "gantiNama()")}<h4>🖼️ Latar game</h4><div class="btns">${LATAR.map((l, i) => `<button class="act" style="width:52px;height:40px;${l ? "background:" + l : ""}" onclick="latar(${i})">${V.bg === i ? "✔" : i ? "" : "Asli"}</button>`).join("")}</div>`; },
+    museum() { const nama = Object.keys(am.koleksiNama); return `<h4>📔 Album (${nama.length})</h4><div class="grid">${nama.slice(-60).map(n => { const h = getSaved().find(x => x.nama === n); return `<div class="tile ${h ? "" : "locked"}"><b>${h ? esc(h.emoji) : "📄"}</b>${esc(n)}</div>`; }).join("")}</div><h4>🏛️ Museum (${V.museum} pajangan)</h4>${bebas().length ? `<select class="field" id="musId">${opsiBebas()}</select>${tombol("Sumbangkan", "sumbang()")} ` : ""}${tombol("Ambil tiket pengunjung", "tiketMuseum()", !V.museum || !harian("mus"))}<h4>🏆 Ultimate Collection</h4>${lengkap().map(([n, a, b]) => `<div class="row"><span>${a >= b ? "✅" : "⬜"} ${n}</span><b>${a}/${b}</b></div>`).join("")}${tombol("Klaim 500 💎 + 20000 🪙", "klaimLengkap()", V.harian.lengkap || lengkap().some(([, a, b]) => a < b))}`; },
+    abadi() { const aktif = localStorage.getItem("amSesi"); const orang = Object.entries(semuaAkun()).map(([k, u]) => { let d = am; if (k !== aktif) { try { d = JSON.parse(u.data?.amData || "{}"); } catch (e) { d = {}; } } return { n: u.nama + (k === aktif ? " (kamu)" : ""), s: skorAbadi(d) }; }).concat([["🤖 Zeus-bot", 50000], ["🤖 Luna-bot", 12000], ["🤖 Momo-bot", 2500]].map(([n, s]) => ({ n, s }))).sort((a, b) => b.s - a.s);
+      return `<h4>♾️ Eternal Ranking</h4>${orang.map((x, i) => `<div class="row"><span>#${i + 1} ${esc(x.n)}</span><b>${x.s}</b></div>`).join("")}<p><small>Akun di HP ini melawan bot.</small></p><h4>✨ God Beast (Menara 10 + 100 ⭐)</h4>${tokenKu()}${DEWA.map(([n, e], i) => lajur(e + " " + n, V.dewa[i] ? "Sudah dipanggil" : "Kelangkaan 99", tombol("Panggil", `panggil(${i})`, V.dewa[i]))).join("")}<h4>🕯️ Legacy ${V.warisan}/50 (+${V.warisan}% kekuatan)</h4>${bebas().length ? `<select class="field" id="warisId">${opsiBebas()}</select>${tombol("Pensiunkan", "wariskan()")}` : ""}${V.legenda.map(n => `<div class="row"><small>${esc(n)}</small></div>`).join("")}${V.tamat ? `<h4>🌅 Ending</h4>${tombol("Lihat ending lagi", "tamat()")}` : ""}`; }
+  });
+  Object.assign(MENU, { dunia2: ["🗺️", "Dunia Terbuka"], tantangan: ["🏯", "Tantangan"], pohon: ["🌳", "Pohon Evolusi"], keluarga: ["👪", "Keluarga"], rumah: ["🏡", "Rumah & Kerja"], festival: ["🎪", "Festival"], mini: ["🎮", "Mini Games"], studio: ["📸", "Studio Foto"], museum: ["🏛️", "Museum & Album"], abadi: ["♾️", "Abadi"] });
+  GRUP.unshift(["🌟 Baru 4.0", ["dunia2", "tantangan", "pohon", "keluarga", "rumah", "festival", "mini", "studio", "museum", "abadi"]]);
+  BERITA.unshift(["Update 4.0!", "Dunia terbuka, kampanye, menara, raid, evolusi kuno, God Beast, dan ending rahasia."]);
+  RIWAYAT.unshift(["4.0", "Dunia terbuka, kampanye, menara, keluarga, studio foto, God Beast"]);
+  latar(); getSaved().forEach(pet); simpanData();
+  </script>
+  <style> #fileImportCoins, #fileImportDiamonds { display:none!important; } </style>
+  <script>
+  // ================== KODE HEX (pengganti Import Coins / Diamonds) ==================
+  const KUNCI_HEX = {"pub":"04b63371d1996cbe6fc4f9f0c074b8fda425efe9a0b4463a495cf96b3f5c4e9a786a2c6e0b76107e80e643a5abc84a7e146b9f0420a6b2933de4c651ca30a6d277","salt":"9eb66236e107fbe8218e8311d3cfe817","iv":"355ecb308e4631cc798c377b","priv":"62a1a542581e08afdaf2e18754af5fc9a66199841113ea931444cfa35db6db22eb0818bb89ebeca3a549349a677047ccf7954e2a7d122577628c9a82997cdb0387fc56793e5d27fb4bfab4754cdaf4000925cfd8af6ce016ce4d890611b2ce55c072e859aa42e5a2c8d40106bb855dab5167fa023c712ea6da2a8b08652963dd6f1b2063c9e2e192d847c3064fa4b56c0b8c91ed79ce96ce7e27"};
+  const keHex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, "0")).join("");
+  const dariHex = h => new Uint8Array(h.match(/../g).map(x => parseInt(x, 16)));
+  const ALGO = { name: "ECDSA", namedCurve: "P-256" }, TTD = { name: "ECDSA", hash: "SHA-256" };
+  triggerImportCoins = triggerImportDiamonds = importCoins = importDiamonds = () => {};
+  ["settingsImportCoins", "settingsImportDiamonds"].forEach(id => { const g = $(id)?.closest(".settings-group") || $(id); if (g) g.style.display = "none"; });
+  ["fileImportCoins", "fileImportDiamonds"].forEach(id => $(id)?.remove());
+
+  async function pakaiHex(idKotak) {
+    try {
+      const kode = $(idKotak).value.replace(/\s+/g, "").toLowerCase();
+      if (!/^([0-9a-f]{2}){70,200}$/.test(kode)) return showToast("❌ Kode hex tidak valid");
+      const isi = dariHex(kode.slice(0, -128)), ttd = dariHex(kode.slice(-128));
+      const pub = await crypto.subtle.importKey("raw", dariHex(KUNCI_HEX.pub), ALGO, false, ["verify"]);
+      if (!await crypto.subtle.verify(TTD, pub, ttd, isi)) return showToast("❌ Kode palsu atau rusak");
+      const d = JSON.parse(new TextDecoder().decode(isi));
+      if (am.kode["hex" + d.i]) return showToast("Kode sudah dipakai");
+      am.kode["hex" + d.i] = 1;
+      const r = {}; if (d.c > 0) r.coins = angka(d.c, 0, 1e9); if (d.d > 0) r.diamonds = angka(d.d, 0, 1e9);
+      hadiah(r); $(idKotak).value = ""; confetti(); showToast("🎁 " + teksHadiah(r));
+    } catch (e) { showToast("❌ Kode hex tidak valid"); }
+  }
+  async function buatHex() {
+    if (!isAdm()) return;
+    const c = Math.floor(angka($("hexKoin").value, 0, 1e9)), d = Math.floor(angka($("hexDiamond").value, 0, 1e9));
+    if (!c && !d) return showToast("Isi jumlah koin atau diamond");
+    try {
+      const sandi = $("hexSandi").value.trim().replace(/\s+/g, " ");
+      const dasar = await crypto.subtle.importKey("raw", new TextEncoder().encode(sandi), "PBKDF2", false, ["deriveKey"]);
+      const aes = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: dariHex(KUNCI_HEX.salt), iterations: 210000, hash: "SHA-256" }, dasar, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      const pk = await crypto.subtle.decrypt({ name: "AES-GCM", iv: dariHex(KUNCI_HEX.iv) }, aes, dariHex(KUNCI_HEX.priv));
+      const kunci = await crypto.subtle.importKey("pkcs8", pk, ALGO, false, ["sign"]);
+      const isi = new TextEncoder().encode(JSON.stringify({ c, d, i: keHex(crypto.getRandomValues(new Uint8Array(6))) }));
+      $("hexHasil").value = keHex(isi) + keHex(await crypto.subtle.sign(TTD, kunci, isi));
+      $("hexHasil").select();
+    } catch (e) { showToast("❌ Password panel salah"); }
+  }
+  const kotakHex = id => `<input class="field" id="${id}" placeholder="Tempel kode hex" autocapitalize="off"><button type="button" class="act" onclick="pakaiHex('${id}')">Tukar kode</button>`;
+  $("settingsHint").insertAdjacentHTML("beforebegin", `<div class="settings-group" style="margin-top:12px"><label>🔐 Kode hex koin / diamond</label>${kotakHex("hexSet")}</div>`);
+  const info3 = HAL.info; HAL.info = () => info3() + `<h4>🔐 Kode hex</h4>${kotakHex("hexInfo")}`;
+  const adm3 = HAL.admin;
+  HAL.admin = () => adm3() + (isAdm() ? `<h4>🔐 Buat kode hex</h4><input class="field" id="hexKoin" type="number" placeholder="Jumlah koin"><input class="field" id="hexDiamond" type="number" placeholder="Jumlah diamond"><input class="field" id="hexSandi" type="password" placeholder="Password panel"><button class="act" onclick="buatHex()">Buat kode</button><textarea class="field" id="hexHasil" rows="6" readonly placeholder="Kode muncul di sini" style="margin-top:8px"></textarea>` : "");
+  </script>
+  <style>
     #gerbang { position:fixed; inset:0; z-index:3000; display:flex; overflow-y:auto; padding:20px; background:linear-gradient(160deg,#1e1b4b,#6d28d9 60%,#ff6b6b); }
     #gerbang form { margin:auto; width:100%; max-width:360px; background:#fff; color:#2d3436; border-radius:24px; padding:24px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.35); }
     #gerbang h2 { margin-bottom:6px; }
