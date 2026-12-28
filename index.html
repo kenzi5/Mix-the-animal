@@ -3085,5 +3085,145 @@
     layar(Object.keys(semuaAkun()).length ? "masuk" : "email");
   }
   </script>
+  <script>
+  // ================== ONLINE (Firebase lewat REST, tanpa library) ==================
+  const FB = { key: "AIzaSyAFNlYNCSyqc2VsbAscGButjfYHercDs5s", proyek: "animal-mixer-98a77" };
+  const FS = `https://firestore.googleapis.com/v1/projects/${FB.proyek}/databases/(default)/documents`;
+  const PESAN = { EMAIL_EXISTS: "Email sudah terdaftar. Pilih Masuk.", INVALID_LOGIN_CREDENTIALS: "Email atau password salah.", INVALID_EMAIL: "Format email salah.", WEAK_PASSWORD: "Password minimal 6 karakter.", TOO_MANY_ATTEMPTS_TRY_LATER: "Terlalu sering mencoba. Tunggu sebentar.", PERMISSION_DENIED: "Ditolak database. Cek tab Rules di Firestore." };
+  let idToken = "", habis = 0, awanSibuk = false, terakhirKirim = "";
+  const awan = () => readJSON("amCloud", null);
+  const simpanAwan = x => writeJSON("amCloud", x);
+  const tersambung = () => { const a = awan(); return a && a.akun === localStorage.getItem("amSesi") ? a : null; };
+
+  async function minta(url, badan, token, method) {
+    let r;
+    try { r = await fetch(url, { method: method || (badan ? "POST" : "GET"), headers: Object.assign({ "Content-Type": "application/json" }, token ? { Authorization: "Bearer " + token } : {}), body: badan ? JSON.stringify(badan) : undefined }); }
+    catch (e) { throw new Error("Tidak ada internet."); }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const k = String(j.error?.status === "PERMISSION_DENIED" ? "PERMISSION_DENIED" : j.error?.message || r.status).split(" ")[0]; const e = new Error(PESAN[k] || "Gagal: " + k); e.status = r.status; throw e; }
+    return j;
+  }
+  const authUrl = a => `https://identitytoolkit.googleapis.com/v1/accounts:${a}?key=${FB.key}`;
+  async function masukFirebase(email, password, daftarBaru) {
+    const j = await minta(authUrl(daftarBaru ? "signUp" : "signInWithPassword"), { email, password, returnSecureToken: true });
+    idToken = j.idToken; habis = Date.now() + 3.3e6;
+    return { email: j.email, uid: j.localId, refresh: j.refreshToken };
+  }
+  async function tokenAwan() {
+    if (idToken && Date.now() < habis) return idToken;
+    const a = awan(); if (!a) throw new Error("Belum masuk akun online.");
+    const j = await minta(`https://securetoken.googleapis.com/v1/token?key=${FB.key}`, { grant_type: "refresh_token", refresh_token: a.refresh });
+    idToken = j.id_token; habis = Date.now() + 3.3e6; a.refresh = j.refresh_token; simpanAwan(a); return idToken;
+  }
+  async function ambilCloud(uid) {
+    try { const j = await minta(`${FS}/saves/${uid}`, null, await tokenAwan()); return { data: JSON.parse(j.fields.data.stringValue), t: Number(j.fields.t.integerValue) }; }
+    catch (e) { if (e.status === 404) return null; throw e; }
+  }
+  // Gambar hewan tidak ikut ke cloud (batas 1 MB per dokumen)
+  function isiCloud() {
+    const d = potret();
+    if (d.hewanTersimpan) d.hewanTersimpan = JSON.stringify(JSON.parse(d.hewanTersimpan).map(h => { const x = Object.assign({}, h); delete x.gambar; return x; }));
+    return JSON.stringify(d);
+  }
+  async function unggah(paksa) {
+    const a = tersambung(); if (!a || awanSibuk || (!paksa && !a.sinkron)) return;
+    awanSibuk = true;
+    try {
+      simpanData();
+      const isi = isiCloud(); if (!paksa && isi === terakhirKirim) return;
+      const lama = await ambilCloud(a.uid);
+      if (!paksa && lama && lama.t > (a.t || 0)) { a.sinkron = false; simpanAwan(a); return showToast("☁️ Data cloud lebih baru. Buka menu Online untuk memilih."); }
+      const t = Date.now(), tk = await tokenAwan();
+      await minta(`${FS}/saves/${a.uid}`, { fields: { data: { stringValue: isi }, t: { integerValue: String(t) } } }, tk, "PATCH");
+      a.t = t; a.sinkron = true; simpanAwan(a); terakhirKirim = isi;
+      await minta(`${FS}/skor/${a.uid}`, { fields: { nama: { stringValue: am.nama.slice(0, 20) }, skor: { integerValue: String(Math.floor(skorAbadi(am))) }, level: { integerValue: String(levelOf()) } } }, tk, "PATCH");
+      if (paksa) showToast("☁️ Tersimpan online");
+    } catch (e) { if (paksa) showToast("❌ " + e.message); }
+    finally { awanSibuk = false; }
+  }
+  async function muatCloud(tanya = true) {
+    const a = tersambung(); if (!a) return;
+    try {
+      const c = await ambilCloud(a.uid); if (!c) return showToast("Belum ada data di cloud");
+      if (tanya && !confirm("Ganti progres di HP ini dengan data cloud?")) return;
+      a.t = c.t; a.sinkron = true; simpanAwan(a); bekukanAwan(); pulihkan(c.data);
+    } catch (e) { showToast("❌ " + e.message); }
+  }
+  function bekukanAwan() { unggah = async () => {}; }
+
+  async function sambung(daftarBaru) {
+    const email = $("awEmail").value.trim(), pass = $("awPass").value;
+    if (!email || pass.length < 6) return showToast("Isi email dan password (min. 6)");
+    try {
+      const x = await masukFirebase(email, pass, daftarBaru);
+      x.akun = localStorage.getItem("amSesi"); x.sinkron = false; simpanAwan(x);
+      const c = await ambilCloud(x.uid);
+      if (!c) await unggah(true);
+      else showToast("☁️ Sudah ada data cloud. Pilih Muat atau Timpa.");
+      gambar();
+    } catch (e) { showToast("❌ " + e.message); }
+  }
+  async function lupaPassword(id) {
+    const email = $(id).value.trim(); if (!email) return showToast("Isi email dulu");
+    try { await minta(authUrl("sendOobCode"), { requestType: "PASSWORD_RESET", email }); showToast("📧 Cek email untuk ganti password (lihat juga Spam)"); }
+    catch (e) { showToast("❌ " + e.message); }
+  }
+  function putus() { if (!confirm("Keluar dari akun online? Data di HP tetap ada.")) return; localStorage.removeItem("amCloud"); idToken = ""; gambar(); }
+  let papan = "";
+  async function muatPapan() {
+    try {
+      const j = await minta(`${FS}:runQuery`, { structuredQuery: { from: [{ collectionId: "skor" }], orderBy: [{ field: { fieldPath: "skor" }, direction: "DESCENDING" }], limit: 20 } }, await tokenAwan());
+      const uid = awan().uid;
+      papan = j.filter(x => x.document).map((x, i) => { const f = x.document.fields; return `<div class="row" style="${x.document.name.endsWith("/" + uid) ? "border-color:#6c5ce7" : ""}"><span>#${i + 1} ${esc(f.nama?.stringValue)} · Lv ${angka(f.level?.integerValue)}</span><b>${angka(f.skor?.integerValue)}</b></div>`; }).join("") || "<small>Belum ada pemain.</small>";
+    } catch (e) { papan = `<small>${esc(e.message)}</small>`; }
+    if (halaman === "online") gambar();
+  }
+  HAL.online = () => {
+    const a = tersambung();
+    if (!a) return `<p>Akun online menyimpan progres di internet, jadi tidak hilang walau game dihapus.</p><input class="field" id="awEmail" type="email" placeholder="Email" autocomplete="email"><input class="field" id="awPass" type="password" placeholder="Password online (min. 6)"><div class="btns"><button class="act" onclick="sambung(true)">Daftar online</button><button class="act" onclick="sambung(false)">Masuk</button></div><div class="btns"><button class="act" onclick="lupaPassword('awEmail')">Lupa password</button></div>`;
+    return `<p style="text-align:center">✅ ${esc(a.email)}<br><small>${a.t ? "Terakhir disinkron: " + new Date(a.t).toLocaleString("id-ID") : "Belum pernah disinkron"} · otomatis: ${a.sinkron ? "aktif" : "mati"}</small></p><div class="btns"><button class="act" onclick="unggah(true).then(gambar)">⬆️ Simpan / timpa cloud</button><button class="act" onclick="muatCloud()">⬇️ Muat dari cloud</button><button class="act red" onclick="putus()">Keluar</button></div><h4>🌍 Leaderboard online</h4><div class="btns"><button class="act" onclick="muatPapan()">Muat ulang</button></div>${papan}<p><small>Gambar hewan hasil import tidak ikut disimpan online.</small></p>`;
+  };
+  MENU.online = ["☁️", "Online"];
+  GRUP.unshift(["☁️ Online", ["online"]]);
+
+  // ---------- Pulihkan dari layar Masuk (setelah game dihapus / ganti HP) ----------
+  function formAwan() {
+    const f = document.querySelector("#gerbang form"); f.dataset.mode = "awan";
+    f.innerHTML = `<h2>☁️ Akun online</h2><p>Masuk untuk mengambil progresmu.</p><input class="field" id="awEmail" type="email" placeholder="Email" required><input class="field" id="awPass" type="password" placeholder="Password online" required><button class="act">Masuk & pulihkan</button><p id="lgSalah" role="alert"></p><button type="button" class="link" onclick="lupaPassword('awEmail')">Lupa password</button><br><button type="button" class="link" onclick="layar('email')">Kembali</button>`;
+  }
+  async function pulihDariAwan() {
+    const salah = m => $("lgSalah").textContent = m, pass = $("awPass").value;
+    salah("Memuat...");
+    try {
+      const x = await masukFirebase($("awEmail").value.trim(), pass, false);
+      simpanAwan(x);
+      const c = await ambilCloud(x.uid);
+      if (!c) { localStorage.removeItem("amCloud"); return salah("Belum ada data tersimpan di akun ini."); }
+      const d = c.data, amd = JSON.parse(d.amData || "{}");
+      amd.role = "";
+      const akun = semuaAkun(), dasar = String(amd.nama || "Trainer").slice(0, 18);
+      let nama = dasar, i = 2; while (akun[kunciNama(nama)]) nama = dasar + i++;
+      const key = kunciNama(nama), garam = uid("g");
+      akun[key] = { nama, email: x.email, garam, hash: sha256(garam + pass) };
+      if (!writeJSON("amAkun", akun)) return salah("Penyimpanan penuh.");
+      d.amData = JSON.stringify(Object.assign(amd, { nama }));
+      if (d.hewanTersimpan) d.hewanTersimpan = JSON.stringify(JSON.parse(d.hewanTersimpan).map(bersih).filter(Boolean));
+      muatAkun(d);
+      localStorage.setItem("amSesi", key);
+      simpanAwan(Object.assign(x, { akun: key, t: c.t, sinkron: true }));
+      location.reload();
+    } catch (e) { salah(e.message); }
+  }
+  const kirim2 = kirimForm;
+  kirimForm = ev => { if (ev.target.dataset.mode !== "awan") return kirim2(ev); ev.preventDefault(); pulihDariAwan(); };
+  const layar2 = layar;
+  function tombolAwan() { const f = document.querySelector("#gerbang form"); if (f) f.insertAdjacentHTML("beforeend", `<br><button type="button" class="link" onclick="formAwan()">☁️ Punya akun online? Pulihkan</button>`); }
+  layar = (...a) => { layar2(...a); tombolAwan(); };
+  tombolAwan();
+
+  setInterval(() => unggah(false), 120000);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) unggah(false); });
+  setTimeout(() => unggah(false), 5000);
+  </script>
 </body>
 </html>
