@@ -2500,6 +2500,207 @@
   MENU.ranked = ["🎖️", "Ranked"]; MENU.luck = ["🍀", "Luck"];
   GRUP[1][1].unshift("ranked"); GRUP[2][1].unshift("luck");
   </script>
+  <script>
+  // ================== UPDATE 3.0 ==================
+  am.rebirth = Math.floor(angka(am.rebirth, 0, 10)); am.prestige = Math.floor(angka(am.prestige, 0, 5));
+  am.sarang = daftar(am.sarang).slice(0, 3).map(x => ({ a: String(x.a || "").slice(0, 40), e: String(x.e || "🐾").slice(0, 12), k: angka(x.k, 1, 99), siap: angka(x.siap, 0, 1e14) }));
+  am.riwayat = daftar(am.riwayat).slice(0, 20).map(x => ({ t: String(x.t).slice(0, 30), a: String(x.a).slice(0, 60), b: String(x.b).slice(0, 60), m: !!x.m }));
+  am.notif = daftar(am.notif).slice(0, 30).map(x => String(x).slice(0, 160));
+  am.gali = objek(am.gali); am.pasar = objek(am.pasar); am.lelang = objek(am.lelang); am.lokasi = objek(am.lokasi);
+  Object.values(am.pet).forEach(p => p.lv = Math.floor(angka(p.lv, 0, 50)));
+  const ke = id => $(id).value;
+  const bilAcak = (s, n) => acakId(s) % n;
+  const emo = h => Array.from(new Intl.Segmenter().segment(h.emoji || "🐾"), x => x.segment);
+  const lepas = ids => setSaved(getSaved().filter(h => !ids.includes(h.id))); // dipakai habis, tidak masuk Pemulihan
+  const bolehDipakai = h => h && !terkunci(h.id) && !pergi(h.id) && !h.isOwner && !h.isAdmin;
+  const bebas = () => getSaved().filter(bolehDipakai);
+  const opsiBebas = (i = 0) => bebas().map((h, n) => `<option value="${esc(h.id)}" ${n === i ? "selected" : ""}>${esc(h.emoji)} ${esc(h.nama)}</option>`).join("");
+
+  // ---------- Level hewan, kemampuan, mutasi, fusion, breeding ----------
+  const KEMAMPUAN = [["🐾 Cakar Ganas", "kekuatan", 1.15], ["🛡️ Kulit Baja", "ketahanan", 1.25], ["💨 Secepat Kilat", "kecepatan", 1.25], ["🎯 Mata Elang", "krit", 0.1], ["🔥 Amukan", "kekuatan", 1.1], ["✨ Aura Agung", "semua", 1.08]];
+  const kemampuan = h => KEMAMPUAN[bilAcak("a" + h.id, 6)];
+  const tim2 = susunTim;
+  susunTim = me => {
+    const a = tim2(me), p = pet(me), [, k, v] = kemampuan(me);
+    const naik = (1 + p.lv * 0.02) * (1 + am.rebirth * 0.1) * (1 + am.prestige * 0.2);
+    Object.keys(a.stats).forEach(s => a.stats[s] *= naik);
+    if (p.lv >= 5) { if (k === "krit") a.krit += v; else if (k === "semua") Object.keys(a.stats).forEach(s => a.stats[s] *= v); else a.stats[k] *= v; }
+    return a;
+  };
+  function naikLevel(id) { const h = cariHewan(id), p = pet(h), c = 50 * (p.lv + 1); if (p.lv >= 50 || !bayar({ coins: c })) return; p.lv++; simpanData(); gambar(); sfx([600, 900]); if (p.lv === 5) showToast("✨ Kemampuan spesial terbuka!"); }
+  function mutasi() {
+    const h = cariHewan(ke("mutId")); if (!bolehDipakai(h)) return showToast("Pilih hewan");
+    if (am.items.essence < 1 || getCoins() < 100) return showToast("Butuh 1 🧬 dan 100 🪙");
+    am.items.essence--; setCoins(getCoins() - 100);
+    const r = Math.random(), x = r < 0.6 ? 1.12 : r < 0.85 ? 1.2 : 0.9;
+    const list = getSaved(), t = list.find(y => y.id === h.id);
+    Object.keys(t.stats).forEach(s => t.stats[s] = Math.min(9999, Math.round(t.stats[s] * x)));
+    if (r >= 0.6 && r < 0.85) { t.emoji = emo(t).slice(0, 2).join("") + acak(["👁️", "🔥", "❄️", "⚡", "🌈"]); if (!t.nama.startsWith("Mutan ")) t.nama = ("Mutan " + t.nama).slice(0, 40); t.kelangkaan = Math.max(t.kelangkaan, Math.min(99, t.kelangkaan + 10)); }
+    setSaved(list); simpanData(); gambar(); confetti(); showToast(r >= 0.85 ? "😵 Mutasi gagal, stat turun" : r >= 0.6 ? "🧬 MUTASI LANGKA!" : "🧬 Stat naik");
+  }
+  function fusi() {
+    const a = cariHewan(ke("fusA")), b = cariHewan(ke("fusB"));
+    if (!bolehDipakai(a) || !bolehDipakai(b) || a.id === b.id) return showToast("Pilih dua hewan berbeda");
+    if (!confirm(`Lebur ${a.nama} + ${b.nama}? Keduanya hilang.`) || !bayar({ coins: 200 })) return;
+    const k = Math.max(a.kelangkaan, Math.min(99, Math.max(a.kelangkaan, b.kelangkaan) + 5));
+    const h = buatHewan((a.nama.slice(0, Math.ceil(a.nama.length / 2)) + b.nama.slice(-Math.ceil(b.nama.length / 2))).slice(0, 40), emo(a)[0] + emo(b)[0], k, a.nama.slice(0, 30), "Hasil fusion.");
+    h.hewan2 = b.nama.slice(0, 30);
+    Object.keys(h.stats).forEach(s => h.stats[s] = Math.min(9999, Math.round(Math.max(a.stats?.[s] || 0, b.stats?.[s] || 0) + Math.min(a.stats?.[s] || 0, b.stats?.[s] || 0) * 0.2)));
+    lepas([a.id, b.id]); tambahHewan(h); catat("fusion"); gambar(); confetti(); lihatDetail(h);
+  }
+  function kawin() {
+    const a = cariHewan(ke("brA")), b = cariHewan(ke("brB"));
+    if (!a || !b || a.id === b.id) return showToast("Pilih dua induk berbeda");
+    if (am.sarang.length >= 3) return showToast("Sarang penuh"); if (!bayar({ coins: 150 })) return;
+    am.sarang.push({ a: ("Anak " + a.nama).slice(0, 40), e: emo(a)[0] + emo(b).at(-1), k: naikLuck(Math.round(Math.min(95, Math.max(10, (Math.min(a.kelangkaan, 99) + Math.min(b.kelangkaan, 99)) / 2 - 8 + Math.random() * 16)))), siap: Date.now() + 6e5 });
+    simpanData(); gambar();
+  }
+  function ambilAnak(i) { const s = am.sarang[i]; if (!s || Date.now() < s.siap) return; am.sarang.splice(i, 1); tambahHewan(buatHewan(s.a, s.e, s.k, "Breeding", "Lahir di sarang.")); catat("breed"); gambar(); confetti(); }
+
+  // ---------- Rebirth & Prestige ----------
+  const syaratRebirth = () => 20 + am.rebirth * 5;
+  function rebirth() {
+    if (am.rebirth >= 10 || levelOf() < syaratRebirth() || !confirm("Rebirth? Level, koin, item, skill, dan RP direset.")) return;
+    am.rebirth++; am.xp = 0; am.lvKlaim = 1; am.rp = 0; am.beruntun = 0; am.items = Object.assign({}, BARU.items); am.skill = { serang: 0, tahan: 0, kritis: 0 };
+    setCoins(0); simpanData(); perbaruiXp(); gambar(); confetti(); showToast("🔄 Rebirth " + am.rebirth);
+  }
+  function prestige() {
+    if (am.prestige >= 5 || am.rebirth < 5 || !confirm("Prestige? Hitungan rebirth kembali ke 0.")) return;
+    am.prestige++; am.rebirth = 0; hadiah({ diamonds: 100 }); gambar(); confetti(); showToast("🌟 Prestige " + am.prestige);
+  }
+  const upah2 = upah; upah = n => upah2(n * (1 + am.rebirth * 0.25 + am.prestige * 0.5));
+
+  // ---------- Biome, lokasi rahasia, harta ----------
+  const BIOME = [["🌳 Hutan", ["Rubah", "Panda", "Monyet", "Burung"]], ["🌾 Sabana", ["Singa", "Gajah", "Zebra", "Jerapah"]], ["🌊 Laut", ["Ikan", "Hiu"]], ["🏡 Desa", ["Kucing", "Anjing", "Sapi", "Babi", "Kuda"]], ["🧊 Kutub", ["Pinguin"]], ["🌿 Rawa", ["Kura-kura", "Koala", "Kelinci"]]];
+  function tangkap(i) {
+    if (Date.now() - angka(am.harian.tangkap, 0, 1e14) < 6e4) return showToast("Tunggu sebentar, hewannya sembunyi");
+    if (!bayar({ coins: 80 })) return; am.harian.tangkap = Date.now();
+    const n = acak(BIOME[i][1]), d = hewan.find(x => x.nama === n);
+    const h = buatHewan("Liar " + n, d.emoji, naikLuck(20 + Math.floor(Math.random() * 40)), BIOME[i][0], "Ditangkap di " + BIOME[i][0] + ".");
+    tambahHewan(h); catat("tangkap"); gambar(); showToast(`🪤 Dapat ${h.nama}`);
+  }
+  const RAHASIA = [["🏝️ Pulau Hilang", "Capai level 7", () => levelOf() >= 7, { coins: 150 }], ["🕳️ Gua Kristal", "Campur 30 kali", () => (am.stats.mix || 0) >= 30, { diamonds: 3 }], ["🏯 Kuil Langit", "Tetaskan 3 telur", () => (am.stats.hatch || 0) >= 3, { essence: 3 }], ["🌋 Inti Bumi", "Kalahkan 3 boss", () => (am.stats.boss || 0) >= 3, { diamonds: 10, ticket: 1 }]];
+  function kunjungi(i) { const [n, , ok, r] = RAHASIA[i]; if (!ok() || am.lokasi[i] === hari()) return; am.lokasi[i] = hari(); hadiah(r); confetti(); showToast(`${n}: ${teksHadiah(r)}`); gambar(); }
+  function galiHarta(i) {
+    if (am.gali.hari !== hari()) am.gali = { hari: hari(), lubang: {}, peti: Math.floor(Math.random() * 25) };
+    if (am.gali.lubang[i] || Object.keys(am.gali.lubang).length >= 5) return;
+    const peti = i === am.gali.peti, koin = !peti && Math.random() < 0.3;
+    am.gali.lubang[i] = peti ? "💰" : koin ? "🪙" : "🕳️";
+    if (peti) { hadiah({ coins: 500, diamonds: 10 }); confetti(); showToast("💰 HARTA KARUN!"); } else if (koin) { hadiah({ coins: 20 }); showToast("+20 🪙"); } else simpanData();
+    gambar();
+  }
+
+  // ---------- Spin, lucky draw, limited ----------
+  const RODA = [{ coins: 50 }, { coins: 100 }, { essence: 1 }, { potion: 2 }, { coins: 200 }, { egg: 1 }, { diamonds: 5 }, { coins: 500 }];
+  let berputar = false;
+  function spin() {
+    if (berputar || am.harian.spin === hari()) return;
+    berputar = true; am.harian.spin = hari(); simpanData();
+    let n = 0; const total = 24 + Math.floor(Math.random() * RODA.length);
+    (function putar() {
+      const el = $("roda"); if (el) el.textContent = teksHadiah(RODA[n % 8]);
+      sfx([400 + (n % 8) * 60], 0.04);
+      if (n++ < total) return setTimeout(putar, 50 + n * 5);
+      const r = RODA[(n - 1) % 8]; berputar = false; hadiah(r); confetti(); showToast("🎡 " + teksHadiah(r));
+    })();
+  }
+  function undian() {
+    if (!bayar({ diamonds: 5 })) return;
+    const k = naikLuck(30 + Math.floor(Math.random() ** 2 * 68)), [nama, emoji] = acak(SHOP_BASE);
+    const h = buatHewan("Lucky " + nama, emoji, k, "Lucky Draw", "Didapat dari undian."); tambahHewan(h); confetti(); gambar(); lihatDetail(h);
+  }
+  const LIMITED = [["Phoenix", "🔥🦅"], ["Cerberus", "🐕🔥"], ["Kirin", "🐲🦄"], ["Leviathan", "🐍🌊"], ["Yeti", "❄️🦍"], ["Sphinx", "🦁👁️"]];
+  const slot6 = () => Math.floor(Date.now() / 216e5);
+  function beliLimited() { if (am.harian.limited === slot6()) return showToast("Sudah dibeli periode ini"); if (!bayar({ coins: 1200 })) return; am.harian.limited = slot6(); const [n, e] = LIMITED[slot6() % 6]; tambahHewan(buatHewan(n, e, 93, "Limited", "Hewan edisi terbatas.")); gambar(); confetti(); }
+
+  // ---------- Pasar & lelang (penjual dan penawar adalah komputer) ----------
+  const nilai = h => Math.round(Math.min(h.kelangkaan, 99) * 1.2 + Math.min(power(h), 1000) / 20);
+  const barang = s => { const d = hewan[bilAcak("p" + s, 20)], k = 25 + bilAcak("q" + s, 70); return [d.nama, d.emoji, k, k * 6]; };
+  function beliPasar(i) { const s = jamKe() + "-" + i; if (am.pasar[s]) return; const [n, e, k, c] = barang(s); if (!bayar({ coins: c })) return; am.pasar = { ...Object.fromEntries(Object.entries(am.pasar).filter(([x]) => x.startsWith(jamKe() + "-"))), [s]: 1 }; tambahHewan(buatHewan(n + " Pasar", e, k, "Pasar", "Dibeli di pasar.")); gambar(); }
+  function jual() { const h = cariHewan(ke("jualId")); if (!bolehDipakai(h) || h.fav) return showToast("Hewan favorit atau terkunci tidak bisa dijual"); const c = nilai(h); if (!confirm(`Jual ${h.nama} seharga ${c} koin?`)) return; lepas([h.id]); addCoins(c); catat("jual"); gambar(); }
+  function lotLelang() { const s = "L" + jamKe(); if (am.lelang.s !== s) am.lelang = { s, tawar: 100, giliran: 0, selesai: false }; return barang(s); }
+  function tawar() {
+    const [n, e] = lotLelang(), L = am.lelang; if (L.selesai) return;
+    const harga = angka(L.tawar, 100) + 60; if (getCoins() < harga) return showToast("Koin kurang");
+    L.giliran = angka(L.giliran) + 1;
+    if (L.giliran < 3 && Math.random() < 0.7) { L.tawar = harga + 40; simpanData(); gambar(); return showToast("🤖 Ditawar lebih tinggi!"); }
+    setCoins(getCoins() - harga); L.tawar = harga; L.selesai = true;
+    tambahHewan(buatHewan(n + " Lelang", e, 88 + bilAcak(L.s, 10), "Lelang", "Menang lelang.")); confetti(); gambar(); showToast("🔨 Kamu menang lelang!");
+  }
+
+  // ---------- Riwayat, notifikasi, lencana, kejadian acak ----------
+  const main4 = playBattle;
+  playBattle = (me, enemy, ev, a, b, won, done) => { am.riwayat = [{ t: new Date().toLocaleString("id-ID"), a: me.nama, b: enemy.nama, m: won }, ...am.riwayat].slice(0, 20); simpanData(); main4(me, enemy, ev, a, b, won, done); };
+  const toast2 = showToast;
+  showToast = m => { toast2(m); am.notif = [new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }) + " · " + m, ...am.notif].slice(0, 30); };
+  const LENCANA = [["🧪", "Peracik", () => am.stats.mix >= 50], ["⚔️", "Ksatria", () => am.stats.win >= 25], ["📦", "Kolektor", () => jumlahUnik() >= 30], ["🍀", "Beruntung", () => am.luck >= 10], ["👑", "Puncak Rank", () => am.rankMax >= 14], ["🔄", "Terlahir Kembali", () => am.rebirth + am.prestige > 0], ["🌟", "Prestige", () => am.prestige > 0], ["🔮", "Pemburu Rahasia", () => Object.keys(am.secrets).length >= 3], ["💕", "Penyayang", () => am.stats.elus >= 100]];
+  const KEJADIAN = [["🎁 Kotak jatuh dari langit!", { coins: 75 }], ["🧬 Hujan essence!", { essence: 1 }], ["🐿️ Tupai membawakan ramuan!", { potion: 1 }], ["💎 Kamu menemukan diamond!", { diamonds: 1 }]];
+  setInterval(() => { if (document.hidden || battleBusy || $("gerbang") || Math.random() > 0.25) return; const [n, r] = acak(KEJADIAN); hadiah(r); showToast(`${n} ${teksHadiah(r)}`); }, 12e4);
+
+  // ---------- Creator, migrasi, statistik HP ----------
+  function ciptakan() {
+    const nama = ke("ccNama").trim().slice(0, 30); if (nama.length < 2) return showToast("Isi nama");
+    if (!bayar({ coins: 500, diamonds: 5 })) return;
+    const h = buatHewan(nama, ke("ccA") + ke("ccB"), naikLuck(30 + Math.floor(Math.random() * 35)), "Kreasi", "Ciptaan " + am.nama + ".");
+    tambahHewan(h); catat("cipta"); confetti(); gambar(); lihatDetail(h);
+  }
+  function buatKode() { $("kodePindah").value = "AMM1:" + b64(JSON.stringify(potret())); $("kodePindah").select(); }
+  function pakaiKode() { try { const k = ke("kodePindah").trim(); if (!k.startsWith("AMM1:")) throw 0; const d = JSON.parse(unb64(k.slice(5))); if (confirm("Ganti progres akun ini dengan data dari kode?")) pulihkan(d); } catch (e) { showToast("❌ Kode tidak valid"); } }
+  function statHP() {
+    const aktif = localStorage.getItem("amSesi"), t = { akun: 0, mix: 0, win: 0, save: 0, xp: 0 };
+    Object.entries(semuaAkun()).forEach(([k, u]) => { let d = am; if (k !== aktif) { try { d = JSON.parse(u.data?.amData || "{}"); } catch (e) { d = {}; } } t.akun++; t.mix += angka(d.stats?.mix); t.win += angka(d.stats?.win); t.save += angka(d.stats?.save); t.xp += angka(d.xp); });
+    return t;
+  }
+
+  // ---------- Developer console (khusus Admin & Owner) ----------
+  function perintah() {
+    if (!isAdm()) return;
+    const [c, a, b] = ke("cmd").trim().toLowerCase().split(/\s+/), n = angka(b ?? a, 0, 1e9);
+    let out = "Perintah: coins N · diamonds N · xp N · luck N · rp N · item essence|potion|egg|ticket N · stats · notif clear";
+    if (c === "coins") { setCoins(n); out = "Koin = " + n; }
+    else if (c === "diamonds") { setDiamonds(n); out = "Diamond = " + n; }
+    else if (c === "xp") { am.xp = n; out = "XP = " + n; }
+    else if (c === "luck") { am.luck = Math.min(50, Math.floor(n)); out = "Luck = " + am.luck; }
+    else if (c === "rp") { am.rp = Math.min(99999, n); out = "RP = " + am.rp; }
+    else if (c === "item" && Object.hasOwn(am.items, a)) { am.items[a] = n; out = a + " = " + n; }
+    else if (c === "stats") out = JSON.stringify(am.stats);
+    else if (c === "notif" && a === "clear") { am.notif = []; out = "Notifikasi dihapus"; }
+    simpanData(); perbaruiXp(); $("cmdOut").textContent = "> " + ke("cmd") + "\n" + out + "\n" + $("cmdOut").textContent;
+  }
+
+  // ---------- Halaman ----------
+  const EMOJI = hewan.map(h => h.emoji);
+  const pilihEmoji = id => `<select class="field" id="${id}">${EMOJI.map(e => `<option>${e}</option>`).join("")}</select>`;
+  const info = t => `<p style="text-align:center"><small>${t}</small></p>`;
+  Object.assign(HAL, {
+    lab() {
+      const l = getSaved(); if (!l.length) return butuhHewan;
+      const h = terpilih(), p = pet(h);
+      return `<h4>⬆️ Level hewan & kemampuan</h4><select class="field" onchange="pilihan=this.value;gambar()">${opsi(h.id)}</select><div class="row"><div><strong>Level ${p.lv}/50</strong><small>${kemampuan(h)[0]} ${p.lv >= 5 ? "(aktif)" : "(terbuka di level 5)"}</small></div><button class="act" onclick="naikLevel('${esc(h.id)}')" ${p.lv >= 50 ? "disabled" : ""}>${50 * (p.lv + 1)} 🪙</button></div>
+        <h4>🧬 Mutasi (1 🧬 + 100 🪙)</h4><select class="field" id="mutId">${opsiBebas()}</select><button class="act" onclick="mutasi()">Mutasi</button>
+        <h4>⚗️ Fusion (200 🪙, dua hewan hilang)</h4><select class="field" id="fusA">${opsiBebas()}</select><select class="field" id="fusB">${opsiBebas(1)}</select><button class="act" onclick="fusi()">Lebur</button>
+        <h4>🥚 Breeding (150 🪙, 10 menit, induk aman)</h4><select class="field" id="brA">${opsi(l[0].id)}</select><select class="field" id="brB">${opsi(l[1]?.id)}</select><button class="act" onclick="kawin()">Kawinkan</button>
+        ${am.sarang.map((s, i) => `<div class="row"><span>🪺 ${esc(s.a)} · ${sisa(s.siap)}</span><button class="act" onclick="ambilAnak(${i})" ${Date.now() < s.siap ? "disabled" : ""}>Ambil</button></div>`).join("")}`;
+    },
+    rebirth: () => `<h3>🔄 ${am.rebirth}/10 · 🌟 ${am.prestige}/5</h3><p>Rebirth: koin pertarungan +25% dan kekuatan +10% per rebirth.</p><p><small>Direset: level, koin, item, skill, RP. Aman: hewan, diamond, luck, skin, achievement, VIP.</small></p><button class="act" onclick="rebirth()" ${am.rebirth >= 10 || levelOf() < syaratRebirth() ? "disabled" : ""}>Rebirth (butuh level ${syaratRebirth()})</button><h4>🌟 Prestige</h4><p>Butuh 5 rebirth. Bonus permanen: koin +50%, kekuatan +20%, dan 100 💎.</p><button class="act" onclick="prestige()" ${am.prestige >= 5 || am.rebirth < 5 ? "disabled" : ""}>Prestige</button>`,
+    jelajahan: () => `<h4>🌿 Biome: tangkap hewan liar (80 🪙)</h4>${BIOME.map(([n, l], i) => `<div class="row"><div><strong>${n}</strong><small>${l.join(", ")}</small></div><button class="act" onclick="tangkap(${i})">Tangkap</button></div>`).join("")}<h4>🗝️ Lokasi rahasia (sekali sehari)</h4>${RAHASIA.map(([n, s, ok, r], i) => `<div class="row"><div><strong>${ok() ? n : "❓ ???"}</strong><small>${ok() ? teksHadiah(r) : s}</small></div><button class="act" onclick="kunjungi(${i})" ${!ok() || am.lokasi[i] === hari() ? "disabled" : ""}>Kunjungi</button></div>`).join("")}
+      <h4>💰 Berburu harta (5 galian per hari)</h4><div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px">${Array.from({ length: 25 }, (_, i) => `<button class="tile" onclick="galiHarta(${i})"><b>${am.gali.hari === hari() && am.gali.lubang[i] ? esc(am.gali.lubang[i]) : "🟫"}</b></button>`).join("")}</div>`,
+    hoki: () => `<h4>🎡 Daily Spin</h4><div class="row" style="justify-content:center;font-size:1.6rem" id="roda">❔</div><div class="btns"><button class="act" onclick="spin()" ${am.harian.spin === hari() ? "disabled" : ""}>${am.harian.spin === hari() ? "Kembali besok" : "Putar gratis"}</button></div><h4>🎰 Lucky Draw</h4>${info("Satu hewan acak. Luck ikut berpengaruh.")}<div class="btns"><button class="act" onclick="undian()">Undi · 5 💎</button></div>
+      <h4>⏳ Hewan terbatas</h4><div class="row"><div><strong>${LIMITED[slot6() % 6][1]} ${LIMITED[slot6() % 6][0]}</strong><small>Ganti dalam ${sisa((slot6() + 1) * 216e5)}</small></div><button class="act" onclick="beliLimited()" ${am.harian.limited === slot6() ? "disabled" : ""}>1200 🪙</button></div>`,
+    pasar() { const [n, e] = lotLelang(), L = am.lelang;
+      return `<h4>🏪 Pasar (ganti tiap jam)</h4>${[0, 1, 2, 3].map(i => { const s = jamKe() + "-" + i, [nm, em, k, c] = barang(s); return `<div class="row"><span>${em} ${nm} · ${k}%</span><button class="act" onclick="beliPasar(${i})" ${am.pasar[s] ? "disabled" : ""}>${c} 🪙</button></div>`; }).join("")}<h4>💵 Jual hewan</h4>${bebas().length ? `<select class="field" id="jualId" onchange="$('hrg').textContent=nilai(cariHewan(this.value))">${opsiBebas()}</select><button class="act" onclick="jual()">Jual · <span id="hrg">${nilai(bebas()[0])}</span> 🪙</button>` : "<small>Tidak ada yang bisa dijual.</small>"}
+        <h4>🔨 Lelang</h4><div class="row"><div><strong>${e} ${n}</strong><small>Tawaran sekarang ${angka(L.tawar)} 🪙</small></div><button class="act" onclick="tawar()" ${L.selesai ? "disabled" : ""}>${L.selesai ? "Selesai" : "Tawar " + (angka(L.tawar) + 60)}</button></div>${info("Penjual dan penawar lain adalah komputer.")}`; },
+    cipta: () => `<p>Buat hewanmu sendiri.</p><input class="field" id="ccNama" maxlength="30" placeholder="Nama hewan">${pilihEmoji("ccA")}${pilihEmoji("ccB")}<button class="act" onclick="ciptakan()">Ciptakan · 500 🪙 + 5 💎</button>`,
+    kabar: () => `<h4>🎖️ Lencana</h4><div class="grid">${LENCANA.map(([e, n, ok]) => `<div class="tile ${ok() ? "" : "locked"}"><b>${e}</b>${n}</div>`).join("")}</div><h4>⚔️ Riwayat pertarungan</h4>${am.riwayat.map(r => `<div class="row"><div><strong>${r.m ? "🏆" : "💀"} ${esc(r.a)} vs ${esc(r.b)}</strong><small>${esc(r.t)}</small></div></div>`).join("") || "<small>Belum ada.</small>"}<h4>🔔 Notifikasi</h4>${am.notif.map(n => `<div class="row"><small>${esc(n)}</small></div>`).join("") || "<small>Belum ada.</small>"}`,
+    pindah() { const t = statHP(); return `<h4>🌍 Statistik semua akun di HP ini</h4>${[["Akun", t.akun], ["Total campur", t.mix], ["Total menang", t.win], ["Hewan disimpan", t.save], ["Total XP", t.xp]].map(([n, v]) => `<div class="row"><span>${n}</span><b>${v}</b></div>`).join("")}<h4>🚚 Pindah data</h4>${info("Buat kode di aplikasi lama, salin, lalu tempel di aplikasi baru.")}<textarea class="field" id="kodePindah" rows="4" placeholder="Kode pindah data"></textarea><div class="btns"><button class="act" onclick="buatKode()">Buat kode</button><button class="act" onclick="pakaiKode()">Pakai kode</button></div><h4>☁️ Cloud save</h4>${info("Belum otomatis karena game belum punya server. Untuk sekarang, simpan file backup ke Drive.")}<div class="btns"><button class="act" onclick="backup()">Backup ke file</button></div>`; }
+  });
+  const dev2 = HAL.dev;
+  HAL.dev = () => dev2() + (isAdm() ? `<h4>⌨️ Console</h4><input class="field" id="cmd" placeholder="help" autocapitalize="off" onkeydown="if(event.key==='Enter')perintah()"><button class="act" onclick="perintah()">Jalankan</button><pre id="cmdOut" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#111;color:#0f0;border-radius:10px;padding:10px;margin-top:8px"></pre>` : "");
+  Object.assign(MENU, { lab: ["⚗️", "Lab Hewan"], rebirth: ["🔄", "Rebirth"], jelajahan: ["🌿", "Jelajah & Harta"], hoki: ["🎡", "Spin & Draw"], pasar: ["🏪", "Pasar & Lelang"], cipta: ["🎨", "Creator"], kabar: ["🔔", "Riwayat & Lencana"], pindah: ["🚚", "Pindah Data"] });
+  GRUP.unshift(["✨ Baru 3.0", ["lab", "rebirth", "jelajahan", "hoki", "pasar", "cipta", "kabar", "pindah"]]);
+  BERITA.unshift(["Update 3.0!", "Fusion, mutasi, breeding, rebirth, pasar, lelang, spin, dan lainnya."]);
+  RIWAYAT.unshift(["3.0", "Lab hewan, rebirth, biome, pasar, spin, creator"]);
+  </script>
   <style>
     #gerbang { position:fixed; inset:0; z-index:3000; display:flex; overflow-y:auto; padding:20px; background:linear-gradient(160deg,#1e1b4b,#6d28d9 60%,#ff6b6b); }
     #gerbang form { margin:auto; width:100%; max-width:360px; background:#fff; color:#2d3436; border-radius:24px; padding:24px; text-align:center; box-shadow:0 20px 60px rgba(0,0,0,.35); }
