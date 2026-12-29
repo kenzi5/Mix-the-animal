@@ -1420,6 +1420,7 @@
 
     // ===== EFEK, ANIMASI, TAB =====
     let battleBusy = false, mixBusy = false, audioCtx = null;
+    let modePertarungan = "";
     let sfxOn = localStorage.getItem("sfxOn") !== "0";
     function sfx(notes, step = 0.09) {
       if (!sfxOn) return;
@@ -1717,6 +1718,15 @@
       const pesan = onEnd(won);
       $("battleResult").style.color = won ? "#00b894" : "#d63031"; $("battleResult").textContent = pesan;
       $("battleLog").textContent = log.join("\n");
+      const lamaAksi = $("battleActions"); if (lamaAksi) lamaAksi.remove();
+      const modeSelesai = modePertarungan; modePertarungan = "";
+      if (modeSelesai === "boss" || modeSelesai === "bossAcak" || modeSelesai === "ranked") {
+        const ulang = modeSelesai === "ranked" ? "mainRanked()" : modeSelesai === "bossAcak" ? "bossAcak()" : "lawanBoss()";
+        const kembali = modeSelesai === "ranked" ? "buka('ranked');bukaTab('menu')" : "bukaTab('arena')";
+        const labelUlang = modeSelesai === "ranked" ? "⚔️ Ranked Lagi" : modeSelesai === "bossAcak" ? "👹 Boss Lagi" : "👑 Boss Berikutnya";
+        const labelKembali = modeSelesai === "ranked" ? "🎖️ Lihat Ranked" : "⚔️ Arena";
+        $("battleResult").insertAdjacentHTML("afterend", '<div id="battleActions" style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0"><button class="act" onclick="' + ulang + '">' + labelUlang + '</button><button class="act" onclick="' + kembali + '">' + labelKembali + '</button><button class="act" onclick="bukaTab(\'menu\');buka(\'\')">🏠 Home</button></div>');
+      }
       if (won) { confetti(); sfx([523, 659, 784, 1047]); } else sfx([330, 262, 196]);
     });
   }
@@ -1746,6 +1756,7 @@
     const me = petarung(); if (!me) return;
     am.items.ticket--; simpanData();
     const enemy = { nama: "BOSS " + nama, emoji, hp: 350 * m * m, stats: { kekuatan: 28 * m, kecepatan: 30 * m, kecerdasan: 30 * m, kelucuan: 10, ketahanan: 45 * m } };
+    modePertarungan = "boss";
     tarung(me, enemy, won => {
       if (!won) return "💀 Boss masih terlalu kuat. Evolusikan hewanmu!";
       am.boss++; hadiah(r); catat("boss"); return "👑 Boss kalah! " + teksHadiah(r);
@@ -2158,6 +2169,7 @@
     if (am.items.ticket < 1) return showToast("Butuh 🎟️ Tiket Boss");
     am.items.ticket--;
     const kuat = 0.9 + Math.random() * 2.5, e = lawan("BOSS " + acak(AWAL) + acak(AKHIR), acak(["👹", "👾", "🐲", "🦂", "🦑", "💀"]), kuat); e.hp = 300 * kuat * kuat;
+    modePertarungan = "bossAcak";
     tarung(h, e, won => { if (!won) return "💀 " + e.nama + " menang"; const c = upah(90 * kuat); hadiah({ diamonds: Math.ceil(kuat) }); catat("boss"); return `👑 ${e.nama} kalah! +${c} 🪙 + ${Math.ceil(kuat)} 💎`; });
   }
   function latihSkill(k) { const n = am.skill[k]; if (n >= 10) return; if (bayar({ coins: (n + 1) * 80 })) { am.skill[k]++; simpanData(); gambar(); sfx([600, 900]); } }
@@ -2469,6 +2481,8 @@
   function mainRanked() {
     if (battleBusy) return; const h = petarungPilih(); if (!h) return;
     const r = rankKe(), musuh = lawan("Rival " + RANK[r][1], RANK[r][0], 0.6 + r * 0.25);
+    modePertarungan = "ranked";
+    bukaTab("arena");
     tarung(h, musuh, won => {
       catat("fight");
       if (!won) { const turun = Math.min(am.rp, 12); am.rp -= turun; am.beruntun = 0; return `💀 Kalah · -${turun} RP`; }
