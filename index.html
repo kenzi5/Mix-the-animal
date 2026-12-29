@@ -4,12 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Animal Mixer 🐾</title>
+  <meta name="description" content="Campur hewan, kumpulkan hybrid, simpan koleksi, dan sync ke Firebase.">
+  <meta name="theme-color" content="#00b894">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      font-family: 'Fredoka', 'Segoe UI', system-ui, -apple-system, sans-serif;
       background: linear-gradient(135deg, #a8e6cf 0%, #dcedc1 30%, #ffd3b6 70%, #ffaaa5 100%);
+      background-attachment: fixed;
       min-height: 100vh; display: flex; flex-direction: column; align-items: center;
       padding: 20px; color: #333; transition: background 0.4s ease;
     }
@@ -18,13 +24,16 @@
     h1 { font-size: 2.4rem; color: #2d3436; text-shadow: 2px 2px 0 #fff; margin-bottom: 8px; }
     .subtitle { font-size: 1.05rem; color: #555; background: rgba(255,255,255,0.6); padding: 6px 16px; border-radius: 20px; display: inline-block; }
     .container {
-      background: rgba(255,255,255,0.88); backdrop-filter: blur(10px); border-radius: 24px; padding: 28px 22px;
-      box-shadow: 0 15px 40px rgba(0,0,0,0.12); max-width: 780px; width: 100%; text-align: center;
+      background: rgba(255,255,255,0.9); backdrop-filter: blur(14px); border-radius: 24px; padding: 28px 22px;
+      box-shadow: 0 18px 44px rgba(0,0,0,0.12), inset 0 1px 0 rgba(255,255,255,0.7);
+      border: 1px solid rgba(255,255,255,0.55);
+      max-width: 780px; width: 100%; text-align: center;
     }
     .mixer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-bottom: 22px; }
-    .animal-card { background: white; border-radius: 16px; padding: 16px 12px; min-width: 120px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); transition: 0.3s; border: 3px solid transparent; }
+    .animal-card { background: white; border-radius: 16px; padding: 16px 12px; min-width: 120px; box-shadow: 0 6px 18px rgba(0,0,0,0.08); transition: transform 0.28s ease, box-shadow 0.28s ease, border-color 0.28s ease; border: 3px solid transparent; }
     .animal-card:hover { transform: translateY(-5px); box-shadow: 0 12px 25px rgba(0,0,0,0.12); }
-    .animal-card.hybrid { border-color: #ff6b6b; background: linear-gradient(145deg, #fff5f5, #fff); min-width: 170px; transform: scale(1.05); }
+    .animal-card.hybrid { border-color: #ff6b6b; background: linear-gradient(145deg, #fff5f5, #fff); min-width: 170px; transform: scale(1.05); animation: hybridPop 0.55s cubic-bezier(.2,1.4,.3,1); }
+    @keyframes hybridPop { 0% { transform: scale(.72); opacity: .4; } 70% { transform: scale(1.12); } 100% { transform: scale(1.05); opacity: 1; } }
     .emoji { font-size: 3.4rem; line-height: 1; margin-bottom: 6px; display: block; animation: pop 0.5s ease; }
     .name { font-weight: 700; font-size: 1.1rem; color: #2d3436; }
     .symbol { font-size: 1.8rem; font-weight: bold; color: #ff6b6b; margin: 0 4px; }
@@ -37,7 +46,8 @@
     .btn-group { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 22px; }
     .btn { border: none; padding: 13px 24px; font-size: 1.02rem; font-weight: 700; border-radius: 50px; cursor: pointer; transition: 0.25s; display: inline-flex; align-items: center; gap: 7px; }
     .btn-campur { background: linear-gradient(135deg, #ff6b6b, #ee5a24); color: white; box-shadow: 0 6px 18px rgba(238,90,36,0.4); }
-    .btn-campur:hover { transform: scale(1.06); }
+    .btn-campur:hover { transform: scale(1.06); filter: brightness(1.05); }
+    .btn-campur:active { transform: scale(0.97); }
     .btn-simpan { background: linear-gradient(135deg, #00b894, #00a381); color: white; box-shadow: 0 6px 18px rgba(0,184,148,0.35); }
     .btn-simpan:hover { transform: scale(1.06); }
     .btn-simpan:disabled { background: #b2bec3; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -231,7 +241,7 @@
     .modal { color:#2d3436; }
     .shop-grid { max-height:none; }
     /* tab */
-    .tabbar { position:fixed; left:50%; transform:translateX(-50%); bottom:12px; z-index:900; display:flex; gap:4px; width:calc(100% - 24px); max-width:520px; padding:6px; border-radius:26px; background:rgba(35,35,55,.94); box-shadow:0 10px 30px rgba(0,0,0,.35); }
+    .tabbar { position:fixed; left:50%; transform:translateX(-50%); bottom:12px; z-index:900; display:flex; gap:4px; width:calc(100% - 24px); max-width:520px; padding:7px; border-radius:28px; background:rgba(35,35,55,.94); box-shadow:0 12px 34px rgba(0,0,0,.38); border:1px solid rgba(255,255,255,.08); backdrop-filter:blur(12px); }
     .tabbar button { flex:1; border:none; background:none; color:#dfe6e9; border-radius:20px; padding:8px 2px; font-size:.78rem; font-weight:600; cursor:pointer; }
     .tabbar button b { display:block; font-size:1.35rem; }
     .tabbar button.active { background:linear-gradient(135deg,#ff6b6b,#a55eea); color:#fff; }
@@ -261,18 +271,29 @@
   </style>
   <style>
     /* ===== 30 FITUR ===== */
-    .panel { box-sizing:border-box; width:100%; max-width:720px; margin:0 auto 20px; background:rgba(255,255,255,.95); color:#2d3436; border-radius:24px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.16); }
-    body.theme-dark .panel, body.theme-neon .panel { background:rgba(35,35,55,.95); color:#f5f6fa; }
+    .panel { box-sizing:border-box; width:100%; max-width:720px; margin:0 auto 20px; background:rgba(255,255,255,.95); color:#2d3436; border-radius:26px; padding:20px 18px; box-shadow:0 18px 50px rgba(0,0,0,.16); border:1px solid rgba(255,255,255,.45); backdrop-filter:blur(10px); }
+    body.theme-dark .panel, body.theme-neon .panel { background:rgba(35,35,55,.95); color:#f5f6fa; border-color:rgba(255,255,255,.08); }
     .saved-card { min-width:0; overflow-wrap:anywhere; }
     .panel h3 { text-align:center; margin-bottom:12px; }
     .panel h4 { margin:14px 0 8px; }
     .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; }
-    .tile { border:2px solid rgba(128,128,128,.25); border-radius:16px; padding:10px 6px; text-align:center; background:rgba(128,128,128,.07); color:inherit; cursor:pointer; font-size:.8rem; overflow-wrap:anywhere; }
+    .tile { border:2px solid rgba(128,128,128,.22); border-radius:18px; padding:12px 8px; text-align:center; background:rgba(128,128,128,.07); color:inherit; cursor:pointer; font-size:.8rem; overflow-wrap:anywhere; transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .tile:hover { transform:translateY(-2px); box-shadow:0 10px 20px rgba(0,0,0,.1); border-color:rgba(108,92,231,.35); }
     .tile b { display:block; font-size:1.8rem; }
     .tile.locked { opacity:.45; }
-    .row { display:flex; justify-content:space-between; align-items:center; gap:10px; border:2px solid rgba(128,128,128,.2); border-radius:14px; padding:10px 12px; margin-bottom:8px; }
-    .row small { display:block; opacity:.75; }
-    .act { border:none; border-radius:12px; padding:9px 14px; background:linear-gradient(135deg,#6c5ce7,#a55eea); color:#fff; font-weight:600; cursor:pointer; }
+    .tile.soon-tile { border-style:dashed; }
+    .row { display:flex; justify-content:space-between; align-items:center; gap:10px; border:2px solid rgba(128,128,128,.18); border-radius:16px; padding:12px 14px; margin-bottom:10px; background:rgba(255,255,255,.35); transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease; }
+    .row:hover { transform:translateY(-1px); box-shadow:0 8px 18px rgba(0,0,0,.08); }
+    .row small { display:block; opacity:.78; line-height:1.35; margin-top:3px; }
+    .row.news { border-color:rgba(108,92,231,.28); background:rgba(108,92,231,.06); }
+    .row.tip { border-color:rgba(0,184,148,.25); background:rgba(0,184,148,.06); }
+    .row.hist { border-style:dashed; opacity:.95; }
+    body.theme-dark .row, body.theme-neon .row { background:rgba(255,255,255,.04); }
+    body.theme-dark .row.news, body.theme-neon .row.news { background:rgba(108,92,231,.14); }
+    body.theme-dark .row.tip, body.theme-neon .row.tip { background:rgba(0,184,148,.12); }
+    .act { border:none; border-radius:14px; padding:10px 16px; background:linear-gradient(135deg,#6c5ce7,#a55eea); color:#fff; font-weight:700; cursor:pointer; box-shadow:0 6px 0 rgba(80,50,160,.35); transition:transform .12s ease, filter .12s ease; }
+    .act:hover { filter:brightness(1.06); }
+    .act:active { transform:translateY(3px); box-shadow:0 2px 0 rgba(80,50,160,.35); }
     .act:disabled { opacity:.4; cursor:default; }
     .act.red { background:#d63031; }
     .field { width:100%; padding:10px; border-radius:12px; border:2px solid #dfe6e9; font-size:16px; margin-bottom:8px; background:#fff; color:#2d3436; }
@@ -2254,7 +2275,7 @@
     const id = sha256(k).slice(0, 8); if (am.kode[id]) return showToast("Kode sudah dipakai");
     am.kode[id] = 1; hadiah(r); confetti(); showToast("🎁 " + teksHadiah(r));
   }
-  const BERITA = [["Update 2.0 sudah hadir!", "Perawatan hewan, peta dunia, turnamen, kebun, ekspedisi, dan banyak lagi."], ["Kode rahasia", "Ada hadiah tersembunyi. Coba cari tahu dari pembuat game."], ["Akhir pekan", "Koin pertarungan +50% setiap Sabtu dan Minggu."]];
+  const BERITA = [["Update 2.0 sudah hadir!", "Perawatan hewan, peta dunia, turnamen, kebun, ekspedisi, dan banyak lagi."], ["Kode rahasia", "Ada hadiah tersembunyi. Coba cari tahu dari pembuat game."], ["Akhir pekan", "Koin pertarungan +50% setiap Sabtu dan Minggu."], ["Tips cepat", "Rajin backup di menu Data. Cloud Online memakai akun Firebase yang sama."]];
   const RIWAYAT = [["2.0", "50 fitur baru"], ["1.3", "Login, register, versi APK"], ["1.2", "30 fitur: menu, egg, boss, trading, backup"], ["1.1", "Tampilan baru, animasi, efek suara"], ["1.0", "Campur dan simpan hewan"]];
   function slotHapus(n) { if (confirm("Hapus slot " + n + "?")) { localStorage.removeItem("amSlot" + n); gambar(); } }
   function periksa() {
@@ -2337,11 +2358,11 @@
     },
     info() {
       am.baca = BERITA.length; simpanData();
-      return `<h4>📢 Pengumuman</h4>${BERITA.map(([a, b]) => `<div class="row"><div><strong>${a}</strong><small>${b}</small></div></div>`).join("")}<h4>📚 Tutorial & Bantuan</h4>${[["1. Campur", "Tab Campur, lalu simpan hewan yang kamu suka."], ["2. Rawat", "Beri makan dan elus. Hewan bahagia lebih kuat."], ["3. Tanam", "Kebun menghasilkan makanan."], ["4. Bertarung", "Perhatikan elemen lawan."], ["Lupa password?", "Tidak bisa dipulihkan. Rajin Backup."]].map(([a, b]) => `<div class="row"><div><strong>${a}</strong><small>${b}</small></div></div>`).join("")}<h4>🕓 Riwayat update</h4>${RIWAYAT.map(([v, d]) => `<div class="row"><b>v${v}</b><small>${d}</small></div>`).join("")}
+      return `<h4>📢 Pengumuman</h4>${BERITA.map(([a, b]) => `<div class="row news"><div><strong>${a}</strong><small>${b}</small></div></div>`).join("")}<h4>📚 Tutorial & Bantuan</h4>${[["1. Campur", "Tab Campur, lalu simpan hewan yang kamu suka."], ["2. Rawat", "Beri makan dan elus. Hewan bahagia lebih kuat di arena."], ["3. Tanam", "Kebun menghasilkan makanan untuk merawat hewan."], ["4. Bertarung", "Arena & boss: perhatikan kekuatan, kecepatan, dan ketahanan."], ["5. Online", "Menu Online: masuk Firebase, unggah/muat progres, lihat papan skor."], ["6. Backup", "Menu Data → Backup semua. Lupa password lokal tidak bisa dipulihkan."], ["Kode rahasia", "Masukkan kode di bawah jika punya. Tiap kode hanya sekali."]].map(([a, b]) => `<div class="row tip"><div><strong>${a}</strong><small>${b}</small></div></div>`).join("")}<h4>🕓 Riwayat update</h4>${RIWAYAT.map(([v, d]) => `<div class="row hist"><b>v${v}</b><small>${d}</small></div>`).join("")}
         <h4>🤫 Kode rahasia</h4><input class="field" id="kodeRahasia" placeholder="Masukkan kode"><button class="act" onclick="tukarKode()">Tukar</button>`;
     },
     pulih: () => `<h4>♻️ Pemulihan hewan terhapus</h4>${am.sampah.map((h, i) => `<div class="row"><span>${esc(h.emoji)} ${esc(h.nama)}</span><button class="act" onclick="pulihkanHewan(${i})">Pulihkan</button></div>`).join("") || "<small>Kosong. Hewan yang dihapus muncul di sini (maks. 30).</small>"}<h4>🩺 Validator data</h4><button class="act" onclick="periksa()">Periksa & perbaiki</button><h4>💾 Kelola slot</h4>${[1, 2, 3].map(n => { const s = readJSON("amSlot" + n, null); return `<div class="row"><div><strong>Slot ${n}</strong><small>${s ? esc(s.waktu) : "Kosong"}</small></div><span><button class="act" onclick="simpanSlot(${n})">Simpan</button> <button class="act" onclick="muatSlot('amSlot${n}')" ${s ? "" : "disabled"}>Muat</button> <button class="act red" onclick="slotHapus(${n})" ${s ? "" : "disabled"}>✕</button></span></div>`; }).join("")}`,
-    soon: () => `<p style="text-align:center">Fitur yang akan datang...</p><div class="grid">${[["🌐", "PvP Online"], ["💎", "999.999 Diamond GRATIS"], ["🐲", "Naga Emas"], ["🚀", "Dunia Luar Angkasa"], ["🎰", "Telur Ajaib x1000"], ["👑", "Jadi Owner Gratis"]].map(([e, n]) => `<button class="tile" onclick="ketipu()"><b>${e}</b>${n}<br><span class="chip">COMING SOON</span></button>`).join("")}</div>`
+    soon: () => `<p style="text-align:center;margin-bottom:10px">Ide gila & lelucon developer. Ketuk kalau penasaran 👀</p><div class="grid">${[["🌐", "PvP Online"], ["💎", "999.999 Diamond GRATIS"], ["🐲", "Naga Emas"], ["🚀", "Dunia Luar Angkasa"], ["🎰", "Telur Ajaib x1000"], ["👑", "Jadi Owner Gratis"]].map(([e, n]) => `<button class="tile soon-tile" onclick="ketipu()"><b>${e}</b>${n}<br><span class="chip">COMING SOON</span></button>`).join("")}</div>`
   });
   const statLama = HAL.profil;
   HAL.dash = () => {
@@ -2942,6 +2963,9 @@
   GRUP.unshift(["🌟 Baru 4.0", ["dunia2", "tantangan", "pohon", "keluarga", "rumah", "festival", "mini", "studio", "museum", "abadi"]]);
   BERITA.unshift(["Update 4.0!", "Dunia terbuka, kampanye, menara, raid, evolusi kuno, God Beast, dan ending rahasia."]);
   RIWAYAT.unshift(["4.0", "Dunia terbuka, kampanye, menara, keluarga, studio foto, God Beast"]);
+  BERITA.unshift(["Update 4.1 — polish Grok", "Yang baru di update ini: font Fredoka, animasi hybrid saat mix, tombol Campur lebih responsif, container glass, panel menu & tabbar lebih rapi, kartu pengumuman/tutorial dibedakan, Coming Soon diperjelas, tutorial Online & Backup ditambah. Server Firebase (login, cloud save, leaderboard) tidak diubah."]);
+  RIWAYAT.unshift(["4.1", "Polish Grok: UI, animasi mix, Info & Bantuan, tutorial Online"]);
+  BERITA.unshift(["Catatan update 4.1", "Ini update tampilan & bantuan. Fitur 2.0–4.0 (rawat, fusion, menara, God Beast, dll) tetap dari update sebelumnya."]);
   latar(); getSaved().forEach(pet); simpanData();
   </script>
   <style> #fileImportCoins, #fileImportDiamonds { display:none!important; } </style>
