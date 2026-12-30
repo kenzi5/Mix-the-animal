@@ -34,6 +34,45 @@
     .animal-card:hover { transform: translateY(-5px); box-shadow: 0 12px 25px rgba(0,0,0,0.12); }
     .animal-card.hybrid { border-color: #ff6b6b; background: linear-gradient(145deg, #fff5f5, #fff); min-width: 170px; transform: scale(1.05); animation: hybridPop 0.55s cubic-bezier(.2,1.4,.3,1); }
     @keyframes hybridPop { 0% { transform: scale(.72); opacity: .4; } 70% { transform: scale(1.12); } 100% { transform: scale(1.05); opacity: 1; } }
+
+    /* Satan Panel — hanya aktif lewat kode rahasia */
+    body.satan-mode {
+      background: radial-gradient(ellipse at center, #1a0000 0%, #050005 55%, #000 100%) !important;
+    }
+    body.satan-mode .panel {
+      background: rgba(20, 0, 0, 0.92) !important;
+      color: #f5e6e6 !important;
+      border: 1px solid rgba(180, 0, 0, 0.45) !important;
+      box-shadow: 0 0 40px rgba(120, 0, 0, 0.35), inset 0 0 30px rgba(0,0,0,0.5) !important;
+    }
+    body.satan-mode .tile:hover { border-color: rgba(200, 30, 30, 0.6); }
+    .satan-wrap { text-align: center; }
+    .satan-tag { font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.65; margin-bottom: 6px; }
+    .satan-title { color: #ff4d4d; text-shadow: 0 0 18px rgba(255, 0, 0, 0.45); margin: 6px 0 10px; font-size: 1.45rem; }
+    .satan-lead, .satan-foot { font-size: 0.92rem; line-height: 1.5; opacity: 0.85; margin: 10px 0; }
+    .satan-foot { opacity: 0.55; font-size: 0.82rem; }
+    #satanEyes {
+      pointer-events: none; position: fixed; inset: 0; z-index: 1200;
+      background: radial-gradient(ellipse at 50% 0%, rgba(80,0,0,0.2), transparent 55%);
+    }
+    #satanEyes .eye {
+      position: absolute; top: 8%; width: 18px; height: 18px; border-radius: 50%;
+      background: radial-gradient(circle at 40% 40%, #fff 0 18%, #7a0000 22% 55%, #100 60%);
+      box-shadow: 0 0 12px 3px rgba(255, 40, 40, 0.45);
+      animation: satanBlink 4.5s infinite;
+    }
+    #satanEyes .eye.L { left: 12%; }
+    #satanEyes .eye.R { right: 12%; animation-delay: 1.2s; }
+    #satanEyes .satan-caption {
+      position: absolute; bottom: 18%; width: 100%; text-align: center;
+      color: rgba(255, 180, 180, 0.35); font-size: 0.75rem; letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+    @keyframes satanBlink {
+      0%, 42%, 48%, 100% { transform: scaleY(1); opacity: 0.9; }
+      45% { transform: scaleY(0.08); opacity: 0.5; }
+    }
+
     .emoji { font-size: 3.4rem; line-height: 1; margin-bottom: 6px; display: block; animation: pop 0.5s ease; }
     .name { font-weight: 700; font-size: 1.1rem; color: #2d3436; }
     .symbol { font-size: 1.8rem; font-weight: bold; color: #ff6b6b; margin: 0 4px; }
@@ -2297,10 +2336,168 @@
   function imporYa() { if (!tunda) return; const [d, m] = tunda; tunda = null; tutupModal(); impor2(d, m); }
 
   // ---------- Panel: satu kode Admin & Owner ----------
+
   masukKode = function () {
-    if (sha256($("kode").value.trim().replace(/\s+/g, " ")) !== HASH_PANEL) return showToast("Kode salah");
+    const raw = $("kode").value.trim().replace(/\s+/g, " ");
+    const low = raw.toLowerCase();
+    // Kode rahasia horror — hanya membuka panel Satan, bukan Admin
+    if (low === "satan is behind you") {
+      aktifkanSatan(true);
+      return;
+    }
+    if (sha256(raw) !== HASH_PANEL) return showToast("Kode salah");
     am.role = "ao"; am.kunciPanel = 2; simpanData(); gambar(); showToast("Masuk sebagai Admin & Owner");
   };
+
+  // ================== SATAN PANEL (rahasia, 13+) ==================
+  // Hanya muncul setelah kode "Satan is behind you" di Profil.
+  // Tidak mengubah Firebase / cloud / auth.
+  const HASH_SATAN = "cf56862068667764539d96952feab63c2eb53af2e354fe794285780dc595fa52"; // sha256("satan is behind you")
+  if (typeof am.satan !== "boolean") am.satan = !!am.satan;
+  if (!am.satanData || typeof am.satanData !== "object") am.satanData = { ritual: 0, whispers: 0, sealed: 0, lastWhisper: 0, eyes: false };
+
+  function isSatan() { return !!am.satan; }
+
+  function aktifkanSatan(dariKode) {
+    am.satan = true;
+    am.satanData = am.satanData || { ritual: 0, whispers: 0, sealed: 0, lastWhisper: 0, eyes: false };
+    document.body.classList.add("satan-mode");
+    simpanData();
+    pastikanMenuSatan();
+    gambar();
+    sfx([80, 60, 40, 30], 0.2, 0.4);
+    showToast("…Ia melihatmu.");
+    if (dariKode) setTimeout(() => buka("satan"), 400);
+  }
+
+  function matikanSatan() {
+    if (!confirm("Tutup segel? Panel akan hilang sampai kode dimasukkan lagi.")) return;
+    am.satan = false;
+    am.satanData.eyes = false;
+    document.body.classList.remove("satan-mode", "satan-eyes");
+    const el = document.getElementById("satanEyes"); if (el) el.remove();
+    simpanData();
+    buka("profil");
+    showToast("Segel tertutup. Untuk sekarang.");
+  }
+
+  function pastikanMenuSatan() {
+    MENU.satan = ["⛧", "Satan Panel"];
+    // sisipkan hanya di grup Lainnya jika belum ada
+    const lain = GRUP.find(g => g[0].includes("Lainnya") || g[0].includes("Other"));
+    if (lain && !lain[1].includes("satan")) lain[1].push("satan");
+  }
+
+  function bisikanSatan() {
+    if (!isSatan()) return;
+    const pesan = [
+      "Jangan menoleh ke belakang.",
+      "Napas itu… bukan milikmu.",
+      "Ada yang menghitung giliranmu.",
+      "Koleksimu sudah punya pengunjung.",
+      "Ia menunggu di tab yang belum kau buka.",
+      "Satu hewan di inventori… bergerak sendiri.",
+      "Layarmu merasakan hangat dari sisi lain.",
+      "Kata-kata ini sudah dibaca sebelum kau membukanya."
+    ];
+    const m = pesan[Math.floor(Math.random() * pesan.length)];
+    am.satanData.whispers = (am.satanData.whispers || 0) + 1;
+    am.satanData.lastWhisper = Date.now();
+    simpanData();
+    showToast("⛧ " + m);
+    sfx([50, 45, 40], 0.15, 0.35);
+  }
+
+  function ritualGelap() {
+    if (!isSatan()) return;
+    am.satanData.ritual = (am.satanData.ritual || 0) + 1;
+    const n = am.satanData.ritual;
+    const nama = ["Shade Hound", "Vein Moth", "Hollow Deer", "Ash Serpent", "Marrow Crow", "Thirteenth Cat"][Math.min(5, n - 1)] || ("Wretch-" + n);
+    const emoji = ["🐕‍🦺", "🦋", "🦌", "🐍", "🐦‍⬛", "🐈‍⬛"][Math.min(5, (n - 1) % 6)];
+    const h = buatHewan(nama, emoji, Math.min(99, 66 + n * 3), "Abyss", "Makhluk yang menjawab panggilan dari balik cermin. Jangan beri nama sungguhan.");
+    h.isVIP = true;
+    h.stats = generateStats(Math.min(99, 70 + n * 4));
+    Object.keys(h.stats).forEach(k => h.stats[k] = Math.min(120, Math.round(h.stats[k] * 1.15)));
+    tambahHewan(h);
+    simpanData();
+    sfx([40, 55, 30, 20], 0.18, 0.45);
+    confetti && confetti();
+    showToast("⛧ Ritual #" + n + ": " + nama + " muncul.");
+    lihatDetail(h);
+  }
+
+  function mataMengintai(on) {
+    if (!isSatan()) return;
+    am.satanData.eyes = !!on;
+    document.body.classList.toggle("satan-eyes", !!on);
+    let el = document.getElementById("satanEyes");
+    if (on) {
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "satanEyes";
+        el.setAttribute("aria-hidden", "true");
+        el.innerHTML = '<span class="eye L"></span><span class="eye R"></span><p class="satan-caption">it watches the glass</p>';
+        document.body.appendChild(el);
+      }
+      showToast("Matanya menempel di tepi layar.");
+    } else {
+      if (el) el.remove();
+      showToast("Sudut layar kosong lagi.");
+    }
+    simpanData();
+  }
+
+  function kutukKoin() {
+    if (!isSatan()) return;
+    if (getCoins() < 100) return showToast("Butuh 100 koin untuk sesajen.");
+    setCoins(getCoins() - 100);
+    addDiamonds(1);
+    am.satanData.sealed = (am.satanData.sealed || 0) + 1;
+    simpanData();
+    sfx([90, 70, 50], 0.12, 0.3);
+    showToast("100 koin hilang ke celah hitam. +1 💎 dari gelap.");
+  }
+
+  HAL.satan = function () {
+    if (!isSatan()) {
+      return `<p style="text-align:center;opacity:.7">Panel ini tidak ada.<br>Kamu tidak seharusnya di sini.</p>`;
+    }
+    const d = am.satanData || {};
+    return `
+      <div class="satan-wrap">
+        <p class="satan-tag">13+ · konten horor fiksi</p>
+        <h3 class="satan-title">⛧ SATAN PANEL ⛧</h3>
+        <p class="satan-lead">Kode diterima. Jangan bagikan. Panel ini hanya hidup sementara segel terbuka.</p>
+        <div class="row news"><div><strong>Status segel</strong><small>Ritual ${d.ritual || 0} · Bisikan ${d.whispers || 0} · Sesajen ${d.sealed || 0}</small></div></div>
+        <div class="btns">
+          <button class="act red" onclick="bisikanSatan()">Dengar bisikan</button>
+          <button class="act red" onclick="ritualGelap()">Ritual gelap (+hewan terkutuk)</button>
+          <button class="act red" onclick="mataMengintai(${d.eyes ? "false" : "true"})">${d.eyes ? "Tutup mata di layar" : "Buka mata di tepi layar"}</button>
+          <button class="act red" onclick="kutukKoin()">Sesajen 100 🪙 → 1 💎</button>
+          <button class="act" onclick="matikanSatan()">Tutup segel</button>
+        </div>
+        <p class="satan-foot">Ia tidak butuh izinmu untuk menunggu.<br>Hanya butuh kodemu untuk masuk.</p>
+      </div>`;
+  };
+
+  // pulihkan mode satan setelah reload
+  if (am.satan) {
+    document.body.classList.add("satan-mode");
+    pastikanMenuSatan();
+    if (am.satanData && am.satanData.eyes) setTimeout(() => mataMengintai(true), 300);
+  }
+
+  // override gambar agar tile satan hanya saat aktif
+  const gambarSatanAsli = gambar;
+  gambar = function () {
+    if (isSatan()) pastikanMenuSatan();
+    else {
+      // sembunyikan dari GRUP jika segel tertutup
+      GRUP.forEach(g => { g[1] = g[1].filter(k => k !== "satan"); });
+    }
+    return gambarSatanAsli.apply(this, arguments);
+  };
+
 
   // ---------- Profil ----------
   const JUDUL = [["Pemula", 1], ["Peracik", 3], ["Petarung", 5], ["Penjelajah", 8], ["Ahli Hewan", 12], ["Legenda", 20]];
